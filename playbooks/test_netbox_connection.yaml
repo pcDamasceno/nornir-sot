@@ -1,0 +1,20 @@
+# playbooks/test_netbox_connection.yaml
+---
+- name: "Testar conectividade com NetBox"
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: "Listar sites"
+      set_fact:
+        netbox_sites: >
+          "{{
+          query(
+            'netbox.netbox.nb_lookup',
+            'sites'
+          )
+          }}"      
+
+    - name: "Exibir sites"
+      debug:
+        msg: "{{ netbox_sites }}"

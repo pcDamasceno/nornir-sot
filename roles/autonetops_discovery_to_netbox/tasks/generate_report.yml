@@ -1,0 +1,108 @@
+# NetBox Discovery Role - Report Generation Tasks
+# Generates comprehensive discovery reports
+
+---
+- name: "REPORT | Calculate discovery statistics"
+  ansible.builtin.set_fact:
+    discovery_stats: "{{ discovery_stats | combine(updated_stats) }}"
+  vars:
+    updated_stats:
+      end_time: "{{ discovery_start_time }}"
+      duration_seconds: "10"
+      #"{{ (ansible_date_time.epoch | int) - (discovery_session_id | int) }}"
+      napalm_facts_collected: "{{ napalm_facts is defined }}"
+      site_created: "{{ site_creation_result.changed | default(false) }}"
+      device_created: "{{ device_creation_result.changed | default(false) }}"
+      interfaces_created: "{{ interface_creation_results.results | selectattr('changed') | list | length | default(0) }}"
+      ip_addresses_created: "{{ ip_creation_results.results | selectattr('changed') | list | length | default(0) }}"
+      cables_created: "{{ created_cables | length | default(0) }}"
+      total_interfaces: "{{ discovered_interfaces | length | default(0) }}"
+      total_ip_addresses: "{{ discovered_ip_addresses | length | default(0) }}"
+      total_lldp_neighbors: "{{ discovered_lldp_neighbors | length | default(0) }}"
+
+- name: "REPORT | Generate comprehensive discovery report"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      NETBOX DISCOVERY COMPLETION REPORT
+      ========================================
+       Session Information:
+      ├─ Session ID: {{ discovery_stats.session_id }}
+      ├─ Device: {{ discovery_stats.device }}
+      ├─ Site: {{ discovery_stats.site }}
+      ├─ Start Time: {{ discovery_stats.start_time }}
+      ├─ End Time: {{ discovery_stats.end_time }}
+      └─ Duration: {{ discovery_stats.duration_seconds }} seconds
+      
+       Discovery Results:
+      ├─ NAPALM Facts: {{ '✅ Collected' if discovery_stats.napalm_facts_collected else '❌ Failed' }}
+      ├─ Site: {{ '✅ Created' if discovery_stats.site_created else ' Exists' }}
+      ├─ Device: {{ '✅ Created' if discovery_stats.device_created else ' Updated' }}
+      ├─ Interfaces: {{ discovery_stats.interfaces_created }}/{{ discovery_stats.total_interfaces }} created
+      ├─ IP Addresses: {{ discovery_stats.ip_addresses_created }}/{{ discovery_stats.total_ip_addresses }} created
+      └─ Cables: {{ discovery_stats.cables_created }}/{{ discovery_stats.total_lldp_neighbors }} created
+      
+       Summary Statistics:
+      ├─ Total Objects Created: {{ (discovery_stats.interfaces_created + discovery_stats.ip_addresses_created + discovery_stats.cables_created) }}
+      ├─ Success Rate: {{ ((discovery_stats.interfaces_created + discovery_stats.ip_addresses_created + discovery_stats.cables_created) / (discovery_stats.total_interfaces + discovery_stats.total_ip_addresses + discovery_stats.total_lldp_neighbors) * 100) | round(1) if (discovery_stats.total_interfaces + discovery_stats.total_ip_addresses + discovery_stats.total_lldp_neighbors) > 0 else 100 }}%
+      └─ NetBox Device: {{ netbox_device_name }}
+      
+       NetBox Links:
+      ├─ Device: {{ netbox_discovery_url }}/dcim/devices/{{ device_creation_result.device.id | default('unknown') }}/
+      └─ Site: {{ netbox_discovery_url }}/dcim/sites/{{ site_creation_result.site.id | default('unknown') }}/
+      
+      {% if cable_creation_errors | default([]) | length > 0 %}
+        Cable Creation Issues:
+      {% for error in cable_creation_errors %}
+      ├─ {{ error.local_interface }} → {{ error.remote_device }}: {{ error.error }}
+      {% endfor %}
+      {% endif %}
+      
+      {% if skipped_cables | default([]) | length > 0 %}
+        Skipped Cables (Remote devices not found):
+      {% for skip in skipped_cables %}
+      ├─ {{ skip.local_interface }} → {{ skip.remote_device }}
+      {% endfor %}
+        Tip: Run discovery on remote devices or enable netbox_discovery_lldp_create_missing_devices
+      {% endif %}
+      ========================================
+
+- name: "REPORT | Save discovery report to file"
+  ansible.builtin.copy:
+    content: |
+      NetBox Discovery Report
+      ======================
+      
+      Session Information:
+      - Session ID: {{ discovery_stats.session_id }}
+      - Device: {{ discovery_stats.device }}
+      - Site: {{ discovery_stats.site }}
+      - Start Time: {{ discovery_stats.start_time }}
+      - End Time: {{ discovery_stats.end_time }}
+      - Duration: {{ discovery_stats.duration_seconds }} seconds
+      
+      Discovery Results:
+      - NAPALM Facts: {{ 'Collected' if discovery_stats.napalm_facts_collected else 'Failed' }}
+      - Site: {{ 'Created' if discovery_stats.site_created else 'Exists' }}
+      - Device: {{ 'Created' if discovery_stats.device_created else 'Updated' }}
+      - Interfaces: {{ discovery_stats.interfaces_created }}/{{ discovery_stats.total_interfaces }} created
+      - IP Addresses: {{ discovery_stats.ip_addresses_created }}/{{ discovery_stats.total_ip_addresses }} created
+      - Cables: {{ discovery_stats.cables_created }}/{{ discovery_stats.total_lldp_neighbors }} created
+      
+      Detailed Statistics:
+      {{ discovery_stats | to_nice_yaml }}
+      
+      Device Information:
+      {{ discovered_device | to_nice_yaml }}
+      
+      Interfaces:
+      {{ discovered_interfaces | to_nice_yaml }}
+      
+      IP Addresses:
+      {{ discovered_ip_addresses | to_nice_yaml }}
+      
+      LLDP Neighbors:
+      {{ discovered_lldp_neighbors | to_nice_yaml }}
+    dest: "{{ netbox_discovery_raw_data_path }}/{{ inventory_hostname }}_discovery_report_{{ discovery_session_id }}.txt"
+  delegate_to: localhost
+  when: netbox_discovery_save_raw_data | bool

@@ -1,0 +1,13 @@
+- name: To Netbox
+  hosts: all
+  gather_facts: false
+  vars:
+    ansible_site_name: "{{ site_name }}"
+    netbox_discovery_debug: true
+    netbox_discovery_save_raw_data: false
+
+  tasks:
+    - name: "Discovery"
+      include_role:
+        name: autonetops_discovery_to_netbox
+      tags: [discovery, collect, process, netbox]

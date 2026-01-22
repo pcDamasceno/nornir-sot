@@ -1,0 +1,22 @@
+# NetBox Discovery Role - Metadata
+galaxy_info:
+  role_name: autonetops_discovery_to_netbox
+  author: Pedro C Damasceno
+  description: Network Discovery w/ Napalm to NetBox population
+  company: AUTONETOPS
+  license: MIT
+  min_ansible_version: "2.10"
+
+  galaxy_tags:
+    - networking
+    - netbox
+    - napalm
+    - discovery
+    - automation
+    - cisco
+    - arista
+    - juniper
+
+collections:
+  - netbox.netbox
+  - napalm.napalm

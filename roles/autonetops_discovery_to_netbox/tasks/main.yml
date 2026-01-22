@@ -1,0 +1,56 @@
+# NetBox Discovery Role - Main Tasks
+# Orchestrates the complete discovery and population process
+
+---
+- name: "DISCOVERY | Validate role prerequisites"
+  include_tasks: validate.yml
+  tags: [collect, discovery]
+
+- name: "DISCOVERY | Initialize discovery session"
+  include_tasks: initialize.yml
+  tags: [collect, discovery]
+
+- name: "DISCOVERY | Collect device facts via NAPALM"
+  include_tasks: collect_facts.yml
+  tags: [collect, napalm, discovery]
+
+- name: "DISCOVERY | Process and normalize collected data"
+  include_tasks: process_data.yml
+  tags: [collect, discovery]
+
+- name: "DISCOVERY | Create or update NetBox site"
+  include_tasks: create_site.yml
+  when: netbox_discovery_create_site | bool
+  tags: [create, site, discovery]
+
+- name: "DISCOVERY | Create or update NetBox device"
+  include_tasks: create_device.yml
+  when: netbox_discovery_create_devices | bool
+  tags: [create, device, discovery]
+
+- name: "DISCOVERY | Create or update device interfaces"
+  include_tasks: create_interfaces.yml
+  when: netbox_discovery_create_interfaces | bool
+  tags: [create, interfaces, discovery]
+
+- name: "DISCOVERY | Assign IP addresses to interfaces"
+  include_tasks: create_ip_addresses.yml
+  when: netbox_discovery_create_ip_addresses | bool
+  tags: [create, ip_addresses, discovery]
+
+- name: "DISCOVERY | Create physical connections via LLDP"
+  include_tasks: create_cables.yml
+  when:
+    - netbox_discovery_create_cables | bool
+    - netbox_discovery_lldp_enabled | bool
+    - discovered_lldp_neighbors is defined
+    - discovered_lldp_neighbors | length > 0
+  tags: [cables, lldp, discovery]
+
+- name: "DISCOVERY | Generate discovery report"
+  include_tasks: generate_report.yml
+  tags: [report, discovery]
+
+- name: "DISCOVERY | Cleanup and finalize"
+  include_tasks: cleanup.yml
+  tags: [cleanup, discovery]

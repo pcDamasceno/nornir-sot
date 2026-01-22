@@ -1,0 +1,50 @@
+# NetBox Discovery Role - Initialization Tasks
+# Initializes the discovery session and prepares the environment
+
+---
+- name: "INIT | Create discovery session timestamp"
+  ansible.builtin.set_fact:
+    discovery_session_id: "{{ '%s' | strftime }}"
+    discovery_start_time: "{{ '%Y-%m-%dT%H:%M:%SZ' | strftime }}"
+  tags: [collect]
+
+- name: "INIT | Create raw data directory if enabled"
+  ansible.builtin.file:
+    path: "{{ netbox_discovery_raw_data_path }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  when: netbox_discovery_save_raw_data | bool
+  tags: [collect]
+
+- name: "INIT | Initialize discovery statistics"
+  ansible.builtin.set_fact:
+    discovery_stats:
+      session_id: "{{ discovery_session_id }}"
+      start_time: "{{ discovery_start_time }}"
+      device: "{{ inventory_hostname }}"
+      site: "{{ discovery_site_name }}"
+      napalm_facts_collected: false
+      site_created: false
+      device_created: false
+      interfaces_created: 0
+      ip_addresses_created: 0
+      cables_created: 0
+      errors: []
+  tags: [collect]
+
+- name: "INIT | Display initialization summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      NETBOX DISCOVERY INITIALIZATION
+      ========================================
+       Session ID: {{ discovery_session_id }}
+       Start Time: {{ discovery_start_time }}
+       Device: {{ inventory_hostname }}
+       Site: {{ discovery_site_name }}
+       NAPALM OS: {{ ansible_network_os }}
+       Debug Mode: {{ netbox_discovery_debug }}
+      ========================================
+  when: netbox_discovery_debug | bool
+  tags: [collect]

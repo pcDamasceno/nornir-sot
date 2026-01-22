@@ -1,0 +1,5 @@
+#netbox_url: "{{lookup('env', 'NETBOX_URL')}}"
+#netbox_token: "{{lookup('env', 'NETBOX_TOKEN')}}"
+netbox_url: "{{ vault_NETBOX_URL }}"
+netbox_token: "{{ vault_NETBOX_TOKEN }}"
+netbox_validate_certs: false
