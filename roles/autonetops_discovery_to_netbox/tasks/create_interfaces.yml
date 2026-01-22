@@ -1,0 +1,49 @@
+# NetBox Discovery Role - Interface Creation Tasks
+# Creates or updates device interfaces in NetBox
+
+---
+- name: "INTERFACES | Create or update device interfaces"
+  netbox.netbox.netbox_device_interface:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      device: "{{ netbox_device_name }}"
+      name: "{{ item.name }}"
+      type: "{{ item.type }}"
+      parent_interface: "{{ item.name | split('.') | first if '.' in item.name  else omit }}"
+      enabled: "{{ item.enabled }}"
+      description: "{{ item.description if item.description else netbox_discovery_interface_defaults.description_template }}"
+      mac_address: "{{ item.mac_address if item.mac_address else omit }}"
+      mtu: "{{ item.mtu if item.mtu | float > 0 else omit }}"
+      speed: "{{ item.speed | int | int(0) if item.speed | float > 0 else omit }}"
+    state: present
+  # On NX-OS we have too many interfaces for lab
+  # Filter to only add enabled interfaces
+  loop: "{{ discovered_interfaces | selectattr('enabled', 'equalto', true)}}"
+  delegate_to: localhost
+  register: interface_creation_results
+  ignore_errors: true
+
+- name: "INTERFACES | Track added interface names"
+  ansible.builtin.set_fact:
+    netbox_added_interface_names: "{{ interface_creation_results.results | map(attribute='item.name') | list }}"
+
+- name: "INTERFACES | Display interface creation summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      INTERFACE CREATION SUMMARY
+      ========================================
+        Device: {{ netbox_device_name }}
+        Total Interfaces: {{ discovered_interfaces | length }}
+        Created/Updated: {{ interface_creation_results.results | selectattr('changed') | list | length }}
+        Physical: {{ discovered_interfaces | rejectattr('type', 'equalto', 'virtual') | list | length }}
+        Virtual: {{ discovered_interfaces | selectattr('type', 'equalto', 'virtual') | list | length }}
+
+      Interface Details:
+      {% for result in interface_creation_results.results %}
+      ├─ {{ result.item.name | default(result.device_interface.name) }}: {{ result.item.type | default(result.device_interface.type) }} ({{ 'Created' if result.changed else 'Exists' }})
+      {% endfor %}
+      ========================================
+  when: netbox_discovery_debug | bool

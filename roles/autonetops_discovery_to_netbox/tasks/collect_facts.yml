@@ -1,0 +1,110 @@
+# NetBox Discovery Role - NAPALM Fact Collection
+# Collects device facts using NAPALM for multi-vendor support
+
+---
+- name: NAPALM | Adjust dev_os Driver in case NX-OS
+  ansible.builtin.set_fact:
+    dev_os: "{{ 'nxos_ssh' if ansible_network_os.endswith('nxos') else ansible_network_os.split('.')[-1] }}"
+  tags: [collect]
+
+- name: "NAPALM | Collect device facts"
+  napalm.napalm.napalm_get_facts:
+    hostname: "{{ inventory_hostname }}"
+    username: "{{ ansible_user }}"
+    password: "{{ ansible_password }}"
+    dev_os: "{{ dev_os }}"
+    filter: "{{ netbox_discovery_napalm_facts }}"
+    timeout: 60
+  register: napalm_raw_facts
+  retries: "{{ netbox_discovery_max_retries }}"
+  delay: "{{ netbox_discovery_retry_delay }}"
+  until: napalm_raw_facts is succeeded
+  tags: [collect]
+  #failed_when: false
+
+- name: Display
+  debug:
+    var: napalm_raw_facts
+  tags: [collect]
+
+- name: "NAPALM | Handle NAPALM collection failure"
+  block:
+    - name: "ERROR | Display NAPALM error details"
+      ansible.builtin.debug:
+        tags: [collect]
+        msg: |
+          ❌ NAPALM fact collection failed for {{ inventory_hostname }}
+          Error: {{ napalm_raw_facts.msg | default('Unknown error') }}
+
+          Troubleshooting steps:
+          1. Verify device connectivity: ping {{ inventory_hostname }}
+          2. Check credentials for {{ ansible_user }}
+          3. Verify {{ dev_os }} driver support
+          4. Check device SSH/API access
+
+    - name: "ERROR | Fail if ignore_errors is false"
+      ansible.builtin.fail:
+        msg: "NAPALM fact collection failed and netbox_discovery_ignore_errors is false"
+      when: not (netbox_discovery_ignore_errors | bool)
+      tags: [collect]
+
+    - name: "ERROR | Skip device if continue_on_failure is true"
+      ansible.builtin.meta: end_host
+      when:
+        - netbox_discovery_ignore_errors | bool
+        - netbox_discovery_continue_on_failure | bool
+      tags: [collect]
+
+  when: napalm_raw_facts is failed
+  tags: [collect]
+
+- name: "NAPALM | Save raw facts for debugging"
+  ansible.builtin.copy:
+    content: "{{ napalm_raw_facts | to_nice_json }}"
+    dest: "{{ netbox_discovery_raw_data_path }}/{{ inventory_hostname }}_napalm_raw.json"
+  delegate_to: localhost
+  when:
+    - netbox_discovery_save_raw_data | bool
+    - napalm_raw_facts is succeeded
+  tags: [collect]
+
+- name: "NAPALM | Extract and validate collected facts"
+  ansible.builtin.set_fact:
+    napalm_facts: "{{ napalm_raw_facts.ansible_facts }}"
+  when: napalm_raw_facts is succeeded
+  tags: [collect]
+
+- name: "NAPALM | Validate required facts were collected"
+  ansible.builtin.assert:
+    that:
+      - napalm_facts is defined
+      - napalm_facts.napalm_facts is defined
+      - napalm_facts.napalm_interfaces is defined
+    fail_msg: "Required NAPALM facts (facts, interfaces) were not collected successfully"
+    success_msg: "NAPALM facts collected successfully"
+  when: napalm_raw_facts is succeeded
+  tags: [collect]
+
+- name: "NAPALM | Display collection summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      NAPALM FACT COLLECTION SUMMARY
+      ========================================
+       Device: {{ inventory_hostname }}
+      ✅ Hostname: {{ napalm_facts.napalm_facts.hostname | default('Unknown') }}
+      ✅ Model: {{ napalm_facts.napalm_facts.model | default('Unknown') }}
+      ✅ OS Version: {{ napalm_facts.napalm_facts.os_version | default('Unknown') }}
+      ✅ Serial: {{ napalm_facts.napalm_facts.serial_number | default('Unknown') }}
+      ✅ Uptime: {{ napalm_facts.napalm_facts.uptime | default('Unknown') }}
+
+       Collected Data:
+      ├─ Interfaces: {{ napalm_facts.napalm_interfaces | length }}
+      ├─ Interface IPs: {{ napalm_facts.napalm_interfaces_ip | default({}) | length }}
+      ├─ LLDP Neighbors: {{ napalm_facts.napalm_lldp_neighbors | default({}) | length }}
+      └─ LLDP Details: {{ napalm_facts.napalm_lldp_neighbors_detail | default({}) | length }}
+      ========================================
+  when:
+    - netbox_discovery_debug | bool
+    - napalm_raw_facts is succeeded
+  tags: [collect]

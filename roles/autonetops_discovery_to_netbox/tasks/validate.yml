@@ -1,0 +1,92 @@
+# NetBox Discovery Role - Validation Tasks
+# Validates prerequisites and configuration before starting discovery
+
+---
+- name: "VALIDATE | Check if discovery is enabled"
+  ansible.builtin.fail:
+    msg: "NetBox discovery is disabled. Set netbox_discovery_enabled: true to enable."
+  when: not (netbox_discovery_enabled | bool)
+  tags: [collect]
+
+- name: "VALIDATE | Verify required variables are defined"
+  ansible.builtin.assert:
+    that:
+      - netbox_discovery_url is defined
+      - netbox_discovery_url | length > 0
+      - netbox_discovery_token is defined
+      - netbox_discovery_token | length > 0
+      - ansible_host is defined
+      - ansible_user is defined
+      - ansible_password is defined
+      - ansible_network_os is defined
+    fail_msg: "Required variables are missing. Check netbox_discovery_url, netbox_discovery_token, and ansible connection variables."
+    success_msg: "All required variables are properly defined."
+  tags: [collect]
+
+- name: "VALIDATE | Check NetBox connectivity"
+  uri:
+    url: "{{ netbox_discovery_url }}/api/"
+    method: GET
+    headers:
+      Authorization: "Token {{ netbox_discovery_token }}"
+      Content-Type: "application/json"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    status_code: 200
+  delegate_to: localhost
+  register: netbox_api_test
+  failed_when: false
+  tags: [collect]
+
+- name: "VALIDATE | Fail if NetBox is not accessible"
+  ansible.builtin.fail:
+    msg: |
+      Cannot connect to NetBox API at {{ netbox_discovery_url }}/api/
+      Status: {{ netbox_api_test.status | default('Unknown') }}
+      Error: {{ netbox_api_test.msg | default('Connection failed') }}
+  when: netbox_api_test.status != 200
+  tags: [collect]
+
+#- name: "VALIDATE | Verify NAPALM driver support"
+#  ansible.builtin.assert:
+#    that:
+#      - ansible_network_os in ['ios', 'nxos', 'eos', 'junos', 'iosxr']
+#    fail_msg: "Unsupported network OS: {{ ansible_network_os | split('.') | last }}. Supported: ios, nxos, eos, #junos, iosxr"
+#    success_msg: "Network OS {{ ansible_network_os | split('.') | last }} is supported by NAPALM."
+
+- name: "VALIDATE | Check if site name is defined"
+  ansible.builtin.set_fact:
+    discovery_site_name: "{{ ansible_site_name | default(inventory_hostname.split('.')[0] + '-site') }}"
+  tags: [collect]
+
+- name: "VALIDATE | Validate site name format"
+  ansible.builtin.assert:
+    that:
+      - discovery_site_name is match("^[a-zA-Z0-9_-]+$")
+      - discovery_site_name | length <= 50
+    fail_msg: "Site name '{{ discovery_site_name }}' contains invalid characters or is too long (max 50 chars, alphanumeric, underscore, hyphen only)."
+    success_msg: "Site name '{{ discovery_site_name }}' is valid."
+  tags: [collect]
+
+- name: "VALIDATE | Display validation summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      NETBOX DISCOVERY VALIDATION SUMMARY
+      ========================================
+      ✅ NetBox URL: {{ netbox_discovery_url }}
+      ✅ NetBox API: Accessible
+      ✅ Device: {{ inventory_hostname }}
+      ✅ Network OS: {{ ansible_network_os | split('.') | last }}
+      ✅ Site Name: {{ discovery_site_name }}
+      ✅ NAPALM Facts: {{ netbox_discovery_napalm_facts | join(', ') }}
+
+      Discovery Configuration:
+      ├─ Create Site: {{ netbox_discovery_create_site }}
+      ├─ Create Devices: {{ netbox_discovery_create_devices }}
+      ├─ Create Interfaces: {{ netbox_discovery_create_interfaces }}
+      ├─ Create IPs: {{ netbox_discovery_create_ip_addresses }}
+      ├─ Create Cables: {{ netbox_discovery_create_cables }}
+      └─ LLDP Discovery: {{ netbox_discovery_lldp_enabled }}
+      ========================================
+  when: netbox_discovery_debug | bool
+  tags: [collect]

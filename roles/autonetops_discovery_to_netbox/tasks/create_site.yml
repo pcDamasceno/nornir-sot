@@ -1,0 +1,31 @@
+# NetBox Discovery Role - Site Creation Tasks
+# Creates or updates the NetBox site for the discovered device
+
+---
+- name: "SITE | Create or update NetBox site"
+  netbox.netbox.netbox_site:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      name: "{{ discovery_site_name }}"
+      status: "{{ netbox_discovery_site_defaults.status }}"
+      tenant: "{{ netbox_discovery_site_defaults.tenant }}"
+      description: "{{ netbox_discovery_site_defaults.description_template | replace('{{ site_name }}', discovery_site_name) }}"
+    state: present
+  delegate_to: localhost
+  register: site_creation_result
+  run_once: true
+
+- name: "SITE | Display site creation result"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      SITE CREATION RESULT
+      ========================================
+        Site Name: {{ discovery_site_name }}
+        Status: {{ 'Created' if site_creation_result.changed else 'Already Exists' }}
+        Site ID: {{ site_creation_result.site.id }}
+        Description: {{ site_creation_result.site.description }}
+      ========================================
+  when: netbox_discovery_debug | bool

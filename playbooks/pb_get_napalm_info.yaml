@@ -1,0 +1,59 @@
+- name: Get NAPALM Facts
+  hosts: arista
+  vars:
+    netbox_url: "{{ lookup('env', 'NETBOX_URL') }}"
+    netbox_token: "{{ lookup('env', 'NETBOX_TOKEN') }}"
+
+  tasks:
+    - name: USER | Get Site
+      pause:
+        prompt: "Nome do Site Netbox"
+      register: site
+      run_once: true
+
+    #- name: NETBOX | Criar Site
+    #  netbox.netbox.netbox_site:
+    #    data:
+    #      description: "Autonetops Site {{ site.user_input }}"
+    #      name: "{{ site.user_input }}"
+    #      status: active
+    #      tenant: AUTONETOPS_LABS
+    #    state: present
+    #    netbox_url: "{{ netbox_url }}"
+    #    netbox_token: "{{ netbox_token }}"
+    #  delegate_to: localhost
+    #  run_once: true
+
+    - name: Get NAPALM Information from Devices
+      napalm.napalm.napalm_get_facts:
+        hostname: "{{ inventory_hostname }}"
+        username: "{{ ansible_user }}"
+        dev_os: "{{ ansible_network_os | split('.') | last}}"
+        password: "{{ ansible_password }}"
+        filter:
+          - "facts"
+          - "interfaces_ip"
+          - "lldp_neighbors"
+      register: napalm_result
+
+    - name: Display NAPALM Result
+      debug:
+        var: napalm_result
+
+    - name: Criar Devices
+      netbox.netbox.netbox_device:
+        netbox_url: "{{ netbox_url }}"
+        netbox_token: "{{ netbox_token }}"
+        state: present
+        validate_certs: false
+        data:
+          name: "{{ napalm_result.ansible_facts.napalm_facts.hostname }}"
+          device_role: "{{ device_role }}"
+          device_type: "ceos"
+          site: "{{ site.user_input }}"
+          status: active
+      delegate_to: localhost
+
+    #- name: Criar Interfaces
+
+    #- name: Assign IP to Interfaces

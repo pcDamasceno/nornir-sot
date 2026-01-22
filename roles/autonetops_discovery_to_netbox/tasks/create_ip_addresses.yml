@@ -1,0 +1,95 @@
+# NetBox Discovery Role - IP Address Creation Tasks
+# Assigns discovered IP addresses to interfaces in NetBox
+
+---
+- name: "IP_ADDRESSES | Create VRF"
+  netbox.netbox.netbox_vrf:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      name: "default_{{ discovery_site_name }}"
+    state: present
+  delegate_to: localhost
+  run_once: true
+  register: vrf_creation_results
+
+- name: "IP_ADDRESSES | Create or update IP addresses"
+  netbox.netbox.netbox_ip_address:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      address: "{{ item.address }}/{{ item.prefix_length }}"
+      vrf: "{{ vrf_creation_results.vrf.name }}"
+      status: "{{ netbox_discovery_ip_defaults.status }}"
+      role: "{{ item.role }}"
+      description: "{{ netbox_discovery_ip_defaults.description_template | replace('{{ discovery_start_time }}', discovery_start_time) }}"
+      interface:
+        name: "{{ item.interface }}"
+        device: "{{ netbox_device_name }}"
+    state: present
+  loop: "{{ discovered_ip_addresses }}"
+  when: item.interface in netbox_added_interface_names
+  delegate_to: localhost
+  register: ip_creation_results
+  ignore_errors: yes
+  # Gives error when the interface is already created
+  # Ignore
+  tags:
+    - ip_address
+
+- name: "IP_ADDRESSES | Display IP address creation summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      IP ADDRESS CREATION SUMMARY
+      ========================================
+       Device: {{ netbox_device_name }}
+       Total IP Addresses: {{ discovered_ip_addresses | length }}
+       Created/Updated: {{ ip_creation_results.results | selectattr('changed') | list | length }}
+       IPv4: {{ discovered_ip_addresses | selectattr('ip_version', 'equalto', 'ipv4') | list | length }}
+       IPv6: {{ discovered_ip_addresses | selectattr('ip_version', 'equalto', 'ipv6') | list | length }}
+
+      IP Address Details:
+      {% for result in ip_creation_results.results %}
+      ├─ {{ result.ip_address.address }} → ({{ 'Created' if result.changed else 'Exists' }})
+      {% endfor %}
+      ========================================
+  when:
+    - netbox_discovery_debug | bool
+    - ip_creation_results is defined
+  ignore_errors: yes
+  tags:
+    - ip_address
+
+- name: "IP_ADDRESSES | Update device with primary IP address"
+  netbox.netbox.netbox_device:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      name: "{{ netbox_device_name }}"
+      primary_ip4: "{{ primary_ipv4 }}"
+    state: present
+  delegate_to: localhost
+  when:
+    - primary_ipv4 is defined
+    - primary_ipv4 | length > 0
+  register: device_primary_ip_update
+  tags:
+    - ip_address
+
+- name: "IP_ADDRESSES | Display primary IP assignment"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      PRIMARY IP ASSIGNMENT
+      ========================================
+       Device: {{ netbox_device_name }}
+       Primary IPv4: {{ primary_ipv4 | default('Not set - no management IP found') }}
+       Status: {{ 'Updated' if device_primary_ip_update.changed | default(false) else 'No change' }}
+      ========================================
+  when: netbox_discovery_debug | bool
+  tags:
+    - ip_address

@@ -1,0 +1,40 @@
+# NetBox Discovery Role - Cleanup Tasks
+# Performs cleanup operations after discovery completion
+
+---
+- name: "CLEANUP | Clear sensitive variables"
+  ansible.builtin.set_fact:
+    napalm_raw_facts: null
+    ansible_password: null
+  no_log: true
+
+- name: "CLEANUP | Archive old discovery reports"
+  ansible.builtin.find:
+    paths: "{{ netbox_discovery_raw_data_path }}"
+    patterns: "{{ inventory_hostname }}_discovery_report_*.txt"
+    age: "7d"
+  register: old_reports
+  delegate_to: localhost
+  when: netbox_discovery_save_raw_data | bool
+
+- name: "CLEANUP | Remove old discovery reports"
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ old_reports.files | default([]) }}"
+  delegate_to: localhost
+  when: 
+    - netbox_discovery_save_raw_data | bool
+    - old_reports.files is defined
+
+- name: "CLEANUP | Display cleanup summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      CLEANUP SUMMARY
+      ========================================
+        Sensitive variables cleared
+        Old reports removed: {{ old_reports.files | default([]) | length }}
+        Discovery session completed successfully
+      ========================================
+  when: netbox_discovery_debug | bool

@@ -1,0 +1,201 @@
+# NetBox Discovery Role - Data Processing Tasks
+# Processes and normalizes NAPALM data for NetBox consumption
+
+---
+- name: "PROCESS | Initialize processing variables"
+  ansible.builtin.set_fact:
+    discovered_device: {}
+    discovered_interfaces: []
+    discovered_ip_addresses: []
+    discovered_lldp_neighbors: []
+    processing_errors: []
+  tags: [collect]
+
+- name: "PROCESS | Extract device information"
+  ansible.builtin.set_fact:
+    discovered_device:
+      hostname: "{{ napalm_facts.napalm_facts.hostname }}"
+      model: "{{ napalm_facts.napalm_facts.model | default('Unknown') }}"
+      serial_number: "{{ napalm_facts.napalm_facts.serial_number | default('') }}"
+      os_version: "{{ napalm_facts.napalm_facts.os_version | default('Unknown') }}"
+      uptime: "{{ napalm_facts.napalm_facts.uptime | default(0) }}"
+      vendor: "{{ napalm_facts.napalm_facts.vendor | default(ansible_network_os) }}"
+      fqdn: "{{ napalm_facts.napalm_facts.fqdn | default(napalm_facts.napalm_facts.hostname) }}"
+  tags: [collect]
+
+- name: "PROCESS | Determine device type from model"
+  ansible.builtin.set_fact:
+    discovered_device_type: "{{ discovered_device.model | determine_device_type(discovered_device.vendor, netbox_discovery_device_type_mapping) }}"
+  tags: [collect]
+
+- name: "Debug"
+  debug:
+    msg:
+      - "Model: {{ discovered_device.model }} | Mapped Device Type: {{ discovered_device_type }}"
+  when: netbox_discovery_debug | bool
+  tags: [collect]
+
+- name: "PROCESS | Process interfaces"
+  ansible.builtin.set_fact:
+    discovered_interfaces: "{{ discovered_interfaces + [processed_interface] }}"
+  vars:
+    processed_interface:
+      name: "{{ item.key | normalize_interface_name }}"
+      description: "{{ item.value.description | default('') }}"
+      enabled: "{{ item.value.is_up | default(true) }}"
+      mac_address: "{{ item.value.mac_address | default('') | normalize_mac_address }}"
+      mtu: "{{ item.value.mtu | default(1500) }}"
+      speed: "{{ item.value.speed | default(0) }}"
+      type: "{{ item.key | extract_interface_type }}"
+      is_virtual: "{{ item.key | is_virtual_interface }}"
+      admin_status: "{{ 'up' if item.value.is_enabled | default(true) else 'down' }}"
+      oper_status: "{{ 'up' if item.value.is_up | default(false) else 'down' }}"
+  loop: "{{ napalm_facts.napalm_interfaces | dict2items }}"
+  when:
+    - item.key | should_include_interface(netbox_discovery_interface_filters)
+    - item.value is defined
+  tags: [collect]
+
+- name: "PROCESS | Process IP addresses"
+  ansible.builtin.set_fact:
+    discovered_ip_addresses: "{{ discovered_ip_list | from_json }}"
+  vars:
+    discovered_ip_list: >-
+      {%- set ip_list = [] -%}
+      {%- for interface, ip_data in (napalm_facts.napalm_interfaces_ip | default({})).items() %}
+        {%- if interface | should_include_interface(netbox_discovery_interface_filters) %}
+          {%- for ip_version in ['ipv4', 'ipv6'] %}
+            {%- for ip_addr, ip_info in (ip_data[ip_version] | default({})).items() %}
+              {%- set _ = ip_list.append({
+                    'address': ip_addr,
+                    'interface': interface | normalize_interface_name,
+                    'ip_version': ip_version,
+                    'prefix_length': ip_info.prefix_length,
+                    'role': 'Loopback' if 'loopback' in interface.lower() else 'Secondary'
+                  }) %}
+            {%- endfor %}
+          {%- endfor %}
+        {%- endif %}
+      {%- endfor %}
+      {{ ip_list | to_json }}
+  tags: [collect]
+
+
+- name: "PROCESS | Find management interface names"
+  ansible.builtin.set_fact:
+    mgmt_interface_names: "{{ mgmt_interface_names | default([]) + [item.name] }}"
+  loop: "{{ discovered_interfaces }}"
+  when: >-
+    (item.name | is_management_interface) or
+    (item.description | default('') | lower | is_management_interface)
+  tags: [collect]
+
+- name: "PROCESS | Find management IP addresses"
+  ansible.builtin.set_fact:
+    mgmt_ip_list: "{{ mgmt_ip_list | default([]) + [item] }}"
+  loop: "{{ discovered_ip_addresses }}"
+  when:
+    - mgmt_interface_names is defined
+    - item.interface in mgmt_interface_names
+    - item.ip_version == 'ipv4'
+  tags: [collect]
+
+- name: "PROCESS | Set primary management IP address"
+  ansible.builtin.set_fact:
+    primary_ipv4: "{{ mgmt_ip_list[0].address }}/{{ mgmt_ip_list[0].prefix_length }}"
+  when:
+    - mgmt_ip_list is defined
+    - mgmt_ip_list | length > 0
+  tags: [collect]
+
+- name: "PROCESS | Process LLDP neighbors for cable creation"
+  ansible.builtin.set_fact:
+    discovered_lldp_neighbors: "{{ discovered_lldp_neighbors + [processed_neighbor] }}"
+  vars:
+    neighbor_info: "{{ item.value[0] | default({}) }}" # Take first neighbor if multiple
+    processed_neighbor:
+      local_interface: "{{ item.key | normalize_interface_name }}"
+      remote_hostname: "{{ neighbor_info.hostname | default('') | split('.') | first }}"
+      remote_interface: "{{ neighbor_info.port | default('') | normalize_interface_name }}"
+      remote_system_name: "{{ neighbor_info.hostname | default('') }}"
+      remote_system_description: "{{ neighbor_info.system_description | default('') }}"
+      remote_chassis_id: "{{ neighbor_info.chassis_id | default('') }}"
+      remote_port_id: "{{ neighbor_info.port_id | default('') }}"
+  loop: "{{ napalm_facts.napalm_lldp_neighbors | default({}) | dict2items }}"
+  when:
+    - item.value is defined
+    - item.value | length > 0
+    - neighbor_info.hostname is defined
+    - neighbor_info.port is defined
+  tags: [collect]
+
+- name: "PROCESS | Enhance LLDP data with detailed information"
+  ansible.builtin.set_fact:
+    discovered_lldp_neighbors: "{{ discovered_lldp_neighbors | enhance_lldp_with_details(napalm_facts.napalm_lldp_neighbors_detail | default({})) }}"
+  tags: [collect]
+
+- name: "PROCESS | Filter and validate processed data"
+  ansible.builtin.set_fact:
+    discovered_interfaces: "{{ discovered_interfaces | selectattr('name', 'defined') | list }}"
+    discovered_ip_addresses: "{{ discovered_ip_addresses | selectattr('address', 'defined') | selectattr('interface', 'defined') | list }}"
+    discovered_lldp_neighbors: "{{ discovered_lldp_neighbors | selectattr('remote_hostname', 'defined') | selectattr('remote_interface', 'defined') | list }}"
+  tags: [collect]
+
+- name: "PROCESS | Generate device name for NetBox"
+  ansible.builtin.set_fact:
+    netbox_device_name: "{{ discovered_device.hostname }}"
+  tags: [collect]
+
+- name: "PROCESS | Validate processed data"
+  ansible.builtin.assert:
+    that:
+      - discovered_device.hostname is defined
+      - discovered_device.hostname | length > 0
+      - discovered_interfaces | length > 0
+    fail_msg: "Data processing failed - missing required device information"
+    success_msg: "Data processing completed successfully"
+  when: netbox_discovery_validate_data | bool
+  tags: [collect]
+
+- name: "PROCESS | Display processing summary"
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      DATA PROCESSING SUMMARY
+      ========================================
+        Device Information:
+      ├─ Hostname: {{ discovered_device.hostname }}
+      ├─ Model: {{ discovered_device.model }}
+      ├─ Serial: {{ discovered_device.serial_number }}
+      ├─ OS Version: {{ discovered_device.os_version }}
+      └─ NetBox Name: {{ netbox_device_name }}
+
+       Processed Data:
+      ├─ Interfaces: {{ discovered_interfaces | length }}
+      ├─ IP Addresses: {{ discovered_ip_addresses | length }}
+      ├─ LLDP Neighbors: {{ discovered_lldp_neighbors | length }}
+      └─ Device Type: {{ discovered_device_type }}
+
+       Interface Breakdown:
+      ├─ Physical: {{ discovered_interfaces | rejectattr('is_virtual') | list | length }}
+      ├─ Virtual: {{ discovered_interfaces | selectattr('is_virtual') | list | length }}
+      ├─ Enabled: {{ discovered_interfaces | selectattr('enabled') | list | length }}
+      └─ With IPs: {{ discovered_ip_addresses | map(attribute='interface') | unique | list | length }}
+      ========================================
+  when: netbox_discovery_debug | bool
+  tags: [collect]
+
+- name: "PROCESS | Save processed data for debugging"
+  ansible.builtin.copy:
+    content: |
+      Device: {{ discovered_device | to_nice_json }}
+
+      Interfaces: {{ discovered_interfaces | to_nice_json }}
+
+      IP Addresses: {{ discovered_ip_addresses | to_nice_json }}
+
+      LLDP Neighbors: {{ discovered_lldp_neighbors | to_nice_json }}
+    dest: "{{ netbox_discovery_raw_data_path }}/{{ inventory_hostname }}_processed.json"
+  delegate_to: localhost
+  when: netbox_discovery_save_raw_data | bool
+  tags: [collect]

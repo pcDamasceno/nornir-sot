@@ -1,0 +1,10 @@
+---
+# Static Ansible inventory for bootcamp
+# This will be replaced with NetBox dynamic inventory
+
+all:
+  children:
+    nxos:
+      hosts:
+        3548XL2:
+          ansible_host: 10.80.255.45

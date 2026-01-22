@@ -1,0 +1,156 @@
+# NetBox Discovery Role - Default Variables
+# These variables can be overridden in group_vars, host_vars, or playbook vars
+
+# NetBox Connection Settings
+netbox_discovery_url: "{{ vault_NETBOX_URL }}"
+netbox_discovery_token: "{{ vault_NETBOX_TOKEN }}"
+netbox_discovery_validate_certs: false
+
+# Discovery Behavior Configuration
+netbox_discovery_enabled: true
+netbox_discovery_create_site: true
+netbox_discovery_create_devices: true
+netbox_discovery_create_interfaces: true
+netbox_discovery_create_ip_addresses: true
+netbox_discovery_create_cables: true
+netbox_discovery_update_existing: false
+
+# NAPALM Discovery Settings
+netbox_discovery_napalm_facts:
+  - "facts"
+  - "interfaces"
+  - "interfaces_ip"
+  - "lldp_neighbors"
+  - "lldp_neighbors_detail"
+
+# Site Configuration
+netbox_discovery_site_defaults:
+  status: "active"
+  tenant: "DB_NET"
+  description_template: "Auto-discovered site: {{ site_name }}"
+
+# Device Configuration
+netbox_discovery_device_defaults:
+  status: "active"
+  device_role: "Unknown"
+  platform: "{{ ansible_network_os | split('.') | last | upper }}"
+  comments_template: |
+    Auto-discovered on {{ discovery_start_time }}
+    Hostname: {{ napalm_hostname }}
+    Model: {{ napalm_model }}
+    OS Version: {{ napalm_os_version }}
+    Uptime: {{ napalm_uptime }}
+
+# Interface Configuration
+netbox_discovery_interface_defaults:
+  type: "other"
+  description_template: ""
+  enabled: true
+
+# IP Address Configuration
+netbox_discovery_ip_defaults:
+  status: "active"
+  role: "secondary"
+  description_template: "Auto-discovered on {{ discovery_start_time }}"
+
+# Cable Configuration
+netbox_discovery_cable_defaults:
+  status: "connected"
+  type: "cat6"
+  label_template: "Auto-discovered via LLDP on {{ discovery_start_time }}"
+
+# Device Type Mapping (vendor-specific)
+netbox_discovery_device_type_mapping:
+  cisco:
+    default: "cisco-generic"
+    patterns:
+      - regex: ".*iol.*"
+        type: "cisco_iol"
+      - regex: ".*nx-osv.*"
+        type: "nx-osv"
+      - regex: ".*nxos.*"
+        type: "nx-os"
+      - regex: ".*Nexus.*"
+        type: "nx-os"
+      - regex: ".*7200.*"
+        type: "cisco-7200"
+      - regex: ".*3750.*"
+        type: "cisco-3750"
+      - regex: ".*ASR.*"
+        type: "cisco-asr"
+      - regex: ".*ISR.*"
+        type: "cisco-isr"
+  arista:
+    default: "arista-generic"
+    patterns:
+      - regex: ".*cEOS.*"
+        type: "ceos"
+      - regex: ".*7050.*"
+        type: "arista-7050"
+  juniper:
+    default: "juniper-generic"
+    patterns:
+      - regex: ".*vMX.*"
+        type: "juniper-vmx"
+      - regex: ".*EX.*"
+        type: "juniper-ex"
+
+# Interface Type Mapping
+netbox_discovery_interface_type_mapping:
+  ethernet: "1000base-t"
+  gigabitethernet: "1000base-t"
+  tengigabitethernet: "10gbase-t"
+  fastethernet: "100base-tx"
+  loopback: "virtual"
+  vlan: "virtual"
+  tunnel: "virtual"
+  management: "1000base-t"
+
+# Filtering Configuration
+netbox_discovery_interface_filters:
+  # Interfaces to exclude from discovery
+  exclude_patterns:
+    - "^Null.*"
+    - "^Embedded.*"
+    - "^unrouted.*"
+    - "^Async.*"
+
+  # Only include interfaces matching these patterns (empty = include all)
+  include_patterns: []
+
+  # Exclude interfaces without IP addresses
+  exclude_no_ip: false
+
+  # Exclude disabled interfaces
+  exclude_disabled: true
+
+# LLDP Configuration
+netbox_discovery_lldp_enabled: true
+netbox_discovery_lldp_create_missing_devices: false
+netbox_discovery_lldp_device_name_mapping:
+  # Map LLDP system names to NetBox device names
+  # Example: "router1.example.com": "router1"
+
+# Error Handling
+netbox_discovery_ignore_errors: false
+netbox_discovery_continue_on_failure: true
+netbox_discovery_max_retries: 2
+netbox_discovery_retry_delay: 5
+
+# Logging and Debugging
+netbox_discovery_debug: false
+netbox_discovery_log_level: "info" # debug, info, warning, error
+netbox_discovery_save_raw_data: false
+netbox_discovery_raw_data_path: "/tmp/netbox_discovery"
+
+# Performance Settings
+netbox_discovery_batch_size: 10
+netbox_discovery_parallel_execution: false
+
+# Validation Settings
+netbox_discovery_validate_data: true
+netbox_discovery_strict_validation: false
+
+# Cleanup Settings
+netbox_discovery_cleanup_orphaned: false
+netbox_discovery_cleanup_dry_run: true
