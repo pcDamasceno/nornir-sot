@@ -21,6 +21,7 @@
       - ansible_network_os is defined
     fail_msg: "Required variables are missing. Check netbox_discovery_url, netbox_discovery_token, and ansible connection variables."
     success_msg: "All required variables are properly defined."
+  run_once: true
   tags: [collect]
 
 - name: "VALIDATE | Check NetBox connectivity"
@@ -35,6 +36,7 @@
   delegate_to: localhost
   register: netbox_api_test
   failed_when: false
+  run_once: true
   tags: [collect]
 
 - name: "VALIDATE | Fail if NetBox is not accessible"

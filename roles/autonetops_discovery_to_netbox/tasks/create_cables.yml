@@ -7,6 +7,7 @@
     created_cables: []
     cable_creation_errors: []
     skipped_cables: []
+  tags: [cables]
 
 - name: "CABLES | Validate LLDP neighbor data"
   ansible.builtin.debug:
@@ -22,43 +23,48 @@
       {% endfor %}
       ========================================
   when: netbox_discovery_debug | bool
+  tags: [cables]
 
 - name: "CABLES | Check if remote devices exist in NetBox"
   set_fact:
     remote_device_checks: >-
       {{ remote_device_checks | default([]) +
         query(
-          "netbox.netbox.nb_lookup", 
+          "netbox.netbox.nb_lookup",
           "devices",
           api_endpoint=netbox_discovery_url,
           api_filter="name=" ~ item.remote_hostname,
           token=netbox_discovery_token
-        ) 
+        )
       }}
   loop: "{{ discovered_lldp_neighbors }}"
   loop_control:
     label: "Remote connection to: {{ item.remote_hostname }}"
   delegate_to: localhost
   failed_when: false
+  tags: [cables]
 
-- name: "CABLES | Debug"
+- name: "CABLES | Debug Remote Device Checks"
   ansible.builtin.debug:
     var: remote_device_checks
+  tags: [cables]
 
 - name: "CABLES | Extract existing remote device names"
   ansible.builtin.set_fact:
     existing_remote_devices: >-
-      {{ remote_device_checks 
-        | default([]) 
-        | map(attribute='value.name') 
+      {{ remote_device_checks
+        | default([])
+        | map(attribute='value.name')
         | list }}
-  when: 
+  when:
     - remote_device_checks is defined
     - remote_device_checks | length > 0
+  tags: [cables]
 
-- name: "CABLES | Debug"
+- name: "CABLES | Debug Existing Remote Devices"
   ansible.builtin.debug:
     var: existing_remote_devices
+  tags: [cables]
 
 - name: "CABLES | Create missing remote devices if enabled"
   block:
@@ -91,8 +97,10 @@
       ansible.builtin.set_fact:
         existing_remote_devices: "{{ existing_remote_devices + (created_placeholder_devices.results | selectattr('changed') | map(attribute='device.name') | list) }}"
       when: created_placeholder_devices is defined
+      tags: [cables]
 
   when: netbox_discovery_lldp_create_missing_devices | bool
+  tags: [cables]
 
 - name: "CABLES | Create interfaces on remote devices if they don't exist"
   netbox.netbox.netbox_device_interface:
@@ -113,7 +121,7 @@
     - remote_device_name in existing_remote_devices or netbox_discovery_lldp_create_missing_devices | bool
   delegate_to: localhost
   register: remote_interface_creation
-
+  tags: [cables]
 
 - name: "CABLES | Create physical cables between devices"
   netbox.netbox.netbox_cable:
@@ -141,6 +149,7 @@
   delegate_to: localhost
   register: cable_creation_results
   ignore_errors: yes
+  tags: [cables]
 
 - name: "CABLES | Process cable creation results"
   ansible.builtin.set_fact:
@@ -157,6 +166,7 @@
   when:
     - cable_creation_results is defined
     - item is succeeded
+  tags: [cables]
 
 - name: "CABLES | Track cable creation errors"
   ansible.builtin.set_fact:
@@ -171,6 +181,7 @@
   when:
     - cable_creation_results is defined
     - item is failed
+  tags: [cables]
 
 - name: "CABLES | Track skipped cables"
   ansible.builtin.set_fact:
@@ -186,6 +197,7 @@
   when:
     - remote_device_name not in existing_remote_devices
     - not (netbox_discovery_lldp_create_missing_devices | bool)
+  tags: [cables]
 
 - name: "CABLES | Display cable creation summary"
   ansible.builtin.debug:
@@ -223,6 +235,7 @@
       ├─ Run discovery on all devices to create bidirectional cables
       └─ Check NetBox web interface to verify cable connections
       ========================================
+  tags: [cables]
 
 - name: "CABLES | Fail if critical cable errors occurred"
   ansible.builtin.fail:
@@ -235,3 +248,4 @@
     - cable_creation_errors | length > 0
     - netbox_discovery_strict_validation | bool
     - not (netbox_discovery_ignore_errors | bool)
+  tags: [cables]
