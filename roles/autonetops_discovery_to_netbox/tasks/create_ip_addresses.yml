@@ -14,6 +14,19 @@
   run_once: true
   register: vrf_creation_results
 
+- name: "IP_ADDRESSES | Debug interface names and matching"
+  ansible.builtin.debug:
+    msg: |
+      Available interfaces: {{ netbox_added_interface_names }}
+      IP to add: {{ item.address }}/{{ item.prefix_length }}
+      Interface: {{ item.interface }}
+      Device: {{ netbox_device_name }}
+      Match: {{ item.interface in netbox_added_interface_names }}
+  loop: "{{ discovered_ip_addresses }}"
+  when: netbox_discovery_debug | bool
+  tags:
+    - ip_address
+
 - name: "IP_ADDRESSES | Create or update IP addresses"
   netbox.netbox.netbox_ip_address:
     netbox_url: "{{ netbox_discovery_url }}"
@@ -24,7 +37,7 @@
       vrf: "{{ vrf_creation_results.vrf.name }}"
       status: "{{ netbox_discovery_ip_defaults.status }}"
       role: "{{ item.role }}"
-      description: "{{ netbox_discovery_ip_defaults.description_template | replace('{{ discovery_start_time }}', discovery_start_time) }}"
+      description: "{{ netbox_device_name }} - {{ item.interface }}"
       interface:
         name: "{{ item.interface }}"
         device: "{{ netbox_device_name }}"
@@ -33,9 +46,7 @@
   when: item.interface in netbox_added_interface_names
   delegate_to: localhost
   register: ip_creation_results
-  ignore_errors: yes
-  # Gives error when the interface is already created
-  # Ignore
+  failed_when: false
   tags:
     - ip_address
 
@@ -47,19 +58,34 @@
       ========================================
        Device: {{ netbox_device_name }}
        Total IP Addresses: {{ discovered_ip_addresses | length }}
-       Created/Updated: {{ ip_creation_results.results | selectattr('changed') | list | length }}
+       Processed: {{ ip_creation_results.results | length }}
+       Successful: {{ ip_creation_results.results | rejectattr('failed', 'defined') | list | length }}
+       Failed: {{ ip_creation_results.results | selectattr('failed', 'defined') | selectattr('failed') | list | length }}
        IPv4: {{ discovered_ip_addresses | selectattr('ip_version', 'equalto', 'ipv4') | list | length }}
        IPv6: {{ discovered_ip_addresses | selectattr('ip_version', 'equalto', 'ipv6') | list | length }}
 
       IP Address Details:
       {% for result in ip_creation_results.results %}
-      ├─ {{ result.ip_address.address }} → ({{ 'Created' if result.changed else 'Exists' }})
+      {% if result.failed | default(false) %}
+      ├─ {{ result.item.address }}/{{ result.item.prefix_length }} ({{ result.item.interface }}) → ❌ FAILED: {{ result.msg | default('Unknown error') }}
+      {% else %}
+      ├─ {{ result.item.address }}/{{ result.item.prefix_length }} ({{ result.item.interface }}) → ✅ Success
+      {% endif %}
       {% endfor %}
       ========================================
   when:
     - netbox_discovery_debug | bool
     - ip_creation_results is defined
-  ignore_errors: yes
+  tags:
+    - ip_address
+
+- name: "IP_ADDRESSES | Get created primary IP address details"
+  set_fact:
+    primary_ip_object: "{{ ip_creation_results.results | selectattr('item.address', 'equalto', primary_ipv4.split('/')[0]) | selectattr('item.prefix_length', 'equalto', primary_ipv4.split('/')[1] | int) | first | default(None) }}"
+  when:
+    - primary_ipv4 is defined
+    - primary_ipv4 | length > 0
+    - ip_creation_results.results | length > 0
   tags:
     - ip_address
 
@@ -70,13 +96,16 @@
     validate_certs: "{{ netbox_discovery_validate_certs }}"
     data:
       name: "{{ netbox_device_name }}"
-      primary_ip4: "{{ primary_ipv4 }}"
+      primary_ip4:
+        address: "{{ primary_ipv4 }}"
+        vrf: "{{ vrf_creation_results.vrf.name }}"
     state: present
   delegate_to: localhost
   when:
     - primary_ipv4 is defined
     - primary_ipv4 | length > 0
   register: device_primary_ip_update
+  failed_when: false
   tags:
     - ip_address
 
@@ -88,7 +117,8 @@
       ========================================
        Device: {{ netbox_device_name }}
        Primary IPv4: {{ primary_ipv4 | default('Not set - no management IP found') }}
-       Status: {{ 'Updated' if device_primary_ip_update.changed | default(false) else 'No change' }}
+       VRF: {{ vrf_creation_results.vrf.name if primary_ipv4 is defined else 'N/A' }}
+       Status: {{ 'Updated' if (device_primary_ip_update.changed | default(false) and not device_primary_ip_update.failed | default(false)) else ('Failed: ' + (device_primary_ip_update.msg | default('Unknown error')) if device_primary_ip_update.failed | default(false) else 'No change') }}
       ========================================
   when: netbox_discovery_debug | bool
   tags:
