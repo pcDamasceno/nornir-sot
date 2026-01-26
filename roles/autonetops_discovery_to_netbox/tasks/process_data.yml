@@ -14,13 +14,13 @@
 - name: "PROCESS | Extract device information"
   ansible.builtin.set_fact:
     discovered_device:
-      hostname: "{{ napalm_facts.napalm_facts.hostname }}"
+      hostname: "{{ napalm_facts.napalm_facts.hostname | upper }}"
       model: "{{ napalm_facts.napalm_facts.model | default('Unknown') }}"
       serial_number: "{{ napalm_facts.napalm_facts.serial_number | default('') }}"
       os_version: "{{ napalm_facts.napalm_facts.os_version | default('Unknown') }}"
       uptime: "{{ napalm_facts.napalm_facts.uptime | default(0) }}"
       vendor: "{{ napalm_facts.napalm_facts.vendor | default(ansible_network_os) }}"
-      fqdn: "{{ napalm_facts.napalm_facts.fqdn | default(napalm_facts.napalm_facts.hostname) }}"
+      fqdn: "{{ napalm_facts.napalm_facts.fqdn | default(napalm_facts.napalm_facts.hostname) | upper }}"
   tags: [collect]
 
 - name: "PROCESS | Determine device type from model"
@@ -115,9 +115,9 @@
     neighbor_info: "{{ item.value[0] | default({}) }}" # Take first neighbor if multiple
     processed_neighbor:
       local_interface: "{{ item.key | normalize_interface_name }}"
-      remote_hostname: "{{ neighbor_info.hostname | default('') | split('.') | first }}"
+      remote_hostname: "{{ neighbor_info.hostname | default('') | split('.') | first | upper }}"
       remote_interface: "{{ neighbor_info.port | default('') | normalize_interface_name }}"
-      remote_system_name: "{{ neighbor_info.hostname | default('') }}"
+      remote_system_name: "{{ neighbor_info.hostname | default('') | upper }}"
       remote_system_description: "{{ neighbor_info.system_description | default('') }}"
       remote_chassis_id: "{{ neighbor_info.chassis_id | default('') }}"
       remote_port_id: "{{ neighbor_info.port_id | default('') }}"
@@ -127,23 +127,23 @@
     - item.value | length > 0
     - neighbor_info.hostname is defined
     - neighbor_info.port is defined
-  tags: [collect]
+  tags: [collect, cables]
 
 - name: "PROCESS | Enhance LLDP data with detailed information"
   ansible.builtin.set_fact:
     discovered_lldp_neighbors: "{{ discovered_lldp_neighbors | enhance_lldp_with_details(napalm_facts.napalm_lldp_neighbors_detail | default({})) }}"
-  tags: [collect]
+  tags: [collect, cables]
 
 - name: "PROCESS | Filter and validate processed data"
   ansible.builtin.set_fact:
     discovered_interfaces: "{{ discovered_interfaces | selectattr('name', 'defined') | list }}"
     discovered_ip_addresses: "{{ discovered_ip_addresses | selectattr('address', 'defined') | selectattr('interface', 'defined') | list }}"
     discovered_lldp_neighbors: "{{ discovered_lldp_neighbors | selectattr('remote_hostname', 'defined') | selectattr('remote_interface', 'defined') | list }}"
-  tags: [collect]
+  tags: [collect, cables]
 
 - name: "PROCESS | Generate device name for NetBox"
   ansible.builtin.set_fact:
-    netbox_device_name: "{{ discovered_device.hostname }}"
+    netbox_device_name: "{{ discovered_device.hostname | upper }}"
   tags: [collect]
 
 - name: "PROCESS | Validate processed data"

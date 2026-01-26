@@ -45,12 +45,12 @@
     - netbox_discovery_lldp_enabled | bool
     - discovered_lldp_neighbors is defined
     - discovered_lldp_neighbors | length > 0
-  tags: [cables, lldp, discovery]
+  tags: ['create', cables, discovery]
 
 - name: "DISCOVERY | Generate discovery report"
   include_tasks: generate_report.yml
-  tags: [report, discovery]
+  tags: [report, cables, discovery]
 
 - name: "DISCOVERY | Cleanup and finalize"
   include_tasks: cleanup.yml
-  tags: [cleanup, discovery]
+  tags: [cleanup, cables, discovery]
