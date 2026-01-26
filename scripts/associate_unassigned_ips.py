@@ -151,13 +151,13 @@ class NetBoxIPAssociator:
 
         return None
 
-    def is_management_interface(self, interface_name: str) -> bool:
+    def is_management_interface(self, interface_name: str, interface_description: str) -> bool:
         """
         Check if an interface is a management interface.
 
         Args:
             interface_name: Interface name to check
-
+            interface_description: Interface description to check
         Returns:
             True if it's a management interface
         """
@@ -166,7 +166,8 @@ class NetBoxIPAssociator:
             'oob', 'out-of-band', 'admin'
         ]
         interface_lower = interface_name.lower()
-        return any(pattern in interface_lower for pattern in mgmt_patterns)
+        description_lower = interface_description.lower() if interface_description else ""
+        return any(pattern in interface_lower or pattern in description_lower for pattern in mgmt_patterns)
 
     def set_primary_ip(self, device: any, ip_address: any, dry_run: bool = False) -> bool:
         """
@@ -283,7 +284,7 @@ class NetBoxIPAssociator:
                     f"with {interface.device.name}:{interface.name}"
                 )
                 # Check if it's a management interface
-                if self.is_management_interface(interface.name):
+                if self.is_management_interface(interface.name, interface.description):
                     logger.info(
                         f"  [DRY RUN] Would set as primary IPv4 (management interface detected)"
                     )
@@ -299,7 +300,7 @@ class NetBoxIPAssociator:
             )
 
             # Check if it's a management interface and set as primary
-            if self.is_management_interface(interface.name):
+            if self.is_management_interface(interface.name, interface.description):
                 self.set_primary_ip(device, ip_address, dry_run)
 
             return True
@@ -397,7 +398,7 @@ class NetBoxIPAssociator:
             if self.associate_ip_to_interface(ip, interface, device, dry_run):
                 stats['successful'] += 1
                 # Track if primary IP was set (only for management interfaces)
-                if self.is_management_interface(interface.name):
+                if self.is_management_interface(interface.name, interface.description):
                     stats['primary_set'] += 1
             else:
                 stats['failed'] += 1
