@@ -2,6 +2,40 @@
 # Creates or updates the NetBox device with discovered information
 
 ---
+
+- name: "DEVICE | Ensure manufacturer exists in NetBox"
+  netbox.netbox.netbox_manufacturer:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      name: "{{ discovered_device.vendor | title }}"
+      slug: "{{ discovered_device.vendor | lower | regex_replace('[^a-z0-9]+', '-') }}"
+    state: present
+  delegate_to: localhost
+  register: manufacturer_result
+
+- name: "DEVICE | Ensure device_type exists in NetBox"
+  netbox.netbox.netbox_device_type:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      model: "{{ discovered_device_type }}"
+      slug: "{{ discovered_device_type | lower | regex_replace('[^a-z0-9]+', '-') }}"
+      manufacturer: "{{ discovered_device.vendor | title }}"
+    state: present
+  delegate_to: localhost
+  register: device_type_result
+
+- name: "DEVICE | Display device_type creation result"
+  ansible.builtin.debug:
+    msg: |
+      Device Type: {{ discovered_device_type }}
+      Status: {{ 'Created' if device_type_result.changed else 'Already exists' }}
+      Manufacturer: {{ discovered_device.vendor | title }}
+  when: netbox_discovery_debug | bool
+
 - name: "DEVICE | Create or update NetBox device"
   netbox.netbox.netbox_device:
     netbox_url: "{{ netbox_discovery_url }}"

@@ -7,6 +7,7 @@
     created_cables: []
     cable_creation_errors: []
     skipped_cables: []
+    existing_remote_devices: []
   tags: [cables]
 
 - name: "CABLES | Validate LLDP neighbor data"
@@ -26,7 +27,7 @@
   tags: [cables]
 
 - name: "CABLES | Check if remote devices exist in NetBox"
-  set_fact:
+  ansible.builtin.set_fact:
     remote_device_checks: >-
       {{ remote_device_checks | default([]) +
         query(
@@ -95,8 +96,11 @@
 
     - name: "CABLES | Update existing remote devices list"
       ansible.builtin.set_fact:
-        existing_remote_devices: "{{ existing_remote_devices + (created_placeholder_devices.results | selectattr('changed') | map(attribute='device.name') | list) }}"
-      when: created_placeholder_devices is defined
+        existing_remote_devices: "{{ existing_remote_devices + (created_placeholder_devices.results | selectattr('changed', 'equalto', true) | map(attribute='diff.after.name') | list) }}"
+      when:
+        - created_placeholder_devices is defined
+        - created_placeholder_devices.results is defined
+        - created_placeholder_devices.changed
       tags: [cables]
 
   when: netbox_discovery_lldp_create_missing_devices | bool
@@ -110,7 +114,7 @@
     data:
       device: "{{ item.remote_hostname }}"
       name: "{{ item.remote_interface }}"
-      type: "{{ item.remote_interface | extract_interface_type(netbox_discovery_interface_type_mapping) }}"
+      type: "{{ item.remote_interface | extract_interface_type }}"
       enabled: true
       description: "Auto-created for LLDP connection from {{ netbox_device_name }}:{{ item.local_interface }}"
     state: present
@@ -195,6 +199,7 @@
       reason: "Remote device not found in NetBox"
   loop: "{{ discovered_lldp_neighbors }}"
   when:
+    - existing_remote_devices is defined
     - remote_device_name not in existing_remote_devices
     - not (netbox_discovery_lldp_create_missing_devices | bool)
   tags: [cables]
