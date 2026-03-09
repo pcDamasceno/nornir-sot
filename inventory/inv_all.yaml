@@ -1,615 +1,121 @@
 all:
   children:
-    nxos:
-      hosts:
-        rosff107:
-          ansible_host: 10.78.255.151 
-        rtsff0204:
-          ansible_host: 10.78.13.52   
-        rfra3611:
-          ansible_host: 10.80.55.66   
-        rssff048:
-          ansible_host: 10.78.12.52   
-        rssff049:
-          ansible_host: 10.78.12.51   
-        rosff104:
-          ansible_host: 10.78.255.148 
-        rssff078:
-          ansible_host: 10.78.16.59   
-        rssff079:
-          ansible_host: 10.78.16.58   
-        rbsff0209:
-          ansible_host: 10.78.13.39   
-        rtsff0203:
-          ansible_host: 10.78.13.53   
-        rtsff0207:
-          ansible_host: 10.78.13.51   
-        rfra3631:
-          ansible_host: 10.80.55.70   
-        rfra3221:
-          ansible_host: 10.80.55.58   
-        rfra3241:
-          ansible_host: 10.80.55.62   
-        rosfr100:
-          ansible_host: 10.78.255.80  
-        rosfr101:
-          ansible_host: 10.78.255.81  
-        rosfr102:
-          ansible_host: 10.78.255.82  
-        rosfr103:
-          ansible_host: 10.78.255.83  
-        rosfr104:
-          ansible_host: 10.78.255.84  
-        rosfr105:
-          ansible_host: 10.78.255.85  
-        rosfr106:
-          ansible_host: 10.78.255.86  
-        rosfr107:
-          ansible_host: 10.78.255.87  
-        rosfr121:
-          ansible_host: 10.78.255.88  
-        rosfr122:
-          ansible_host: 10.78.255.89  
-        rosfr123:
-          ansible_host: 10.78.255.90  
-        rosfr124:
-          ansible_host: 10.78.255.91  
-        rosfr125:
-          ansible_host: 10.78.255.92  
-        rosfr126:
-          ansible_host: 10.78.255.93  
-        rosfr127:
-          ansible_host: 10.78.255.94  
-        rosfr128:
-          ansible_host: 10.78.255.95  
-        rosff001:
-          ansible_host: 10.78.255.129 
-        rusemm301:
-          ansible_host: 10.80.225.178 
-        rusemm303:
-          ansible_host: 10.80.225.187 
-        rusemm302:
-          ansible_host: 10.80.225.186 
-        rusemm304:
-          ansible_host: 10.80.225.50  
-        rfra3210:
-          ansible_host: 10.80.55.22   
-        rfra3219:
-          ansible_host: 10.80.55.26   
-        rfra3230:
-          ansible_host: 10.80.55.42   
-        rfra3239:
-          ansible_host: 10.80.55.46   
-        gfda21101:
-          ansible_host: 10.80.173.22  
-        gfda21102:
-          ansible_host: 10.80.173.23  
-        gfda31101:
-          ansible_host: 10.80.173.134 
-        gfda31102:
-          ansible_host: 10.80.173.135 
-        gfda31201:
-          ansible_host: 10.80.173.138 
-        gfdd21103:
-          ansible_host: 10.80.173.20  
-        gfdd21104:
-          ansible_host: 10.80.173.21  
-        gfdd31103:
-          ansible_host: 10.80.173.132 
-        gfdd31104:
-          ansible_host: 10.80.173.133 
-        gfma22101:
-          ansible_host: 10.80.175.9   
-        gfma22102:
-          ansible_host: 10.80.175.10  
-        gfpa21101:
-          ansible_host: 10.80.172.5   
-        gfpa21102:
-          ansible_host: 10.80.172.13  
-        r008000:
-          ansible_host: 10.80.50.26   
-        r008001:
-          ansible_host: 10.80.50.34   
-        r008864:
-          ansible_host: 10.80.224.182 
-        rbsff0103:
-          ansible_host: 10.78.12.121  
-        rbsff0104:
-          ansible_host: 10.78.12.122  
-        rbsff030:
-          ansible_host: 10.78.12.62   
-        rbsff031:
-          ansible_host: 10.78.12.61   
-        rbsff060:
-          ansible_host: 10.78.16.62   
-        rbsff061:
-          ansible_host: 10.78.16.61   
-        rbsfr0209:
-          ansible_host: 10.78.2.134   
-        rfra3211:
-          ansible_host: 10.80.36.178  
-        rfra3212:
-          ansible_host: 10.80.36.182  
-        rfra3213:
-          ansible_host: 10.80.36.186  
-        rfra3214:
-          ansible_host: 10.80.36.190  
-        rfra3215:
-          ansible_host: 10.80.37.182  
-        rfra3216:
-          ansible_host: 10.80.38.242  
-        rfra3217:
-          ansible_host: 10.80.55.14   
-        rfra3231:
-          ansible_host: 10.80.36.78   
-        rfra3232:
-          ansible_host: 10.80.36.82   
-        rfra3233:
-          ansible_host: 10.80.36.86   
-        rfra3234:
-          ansible_host: 10.80.36.90   
-        rfra3235:
-          ansible_host: 10.80.37.186  
-        rfra3236:
-          ansible_host: 10.80.37.250  
-        rfra3237:
-          ansible_host: 10.80.38.246  
-        rfra3238:
-          ansible_host: 10.80.55.30   
-        rfra3311:
-          ansible_host: 10.80.36.202  
-        rfra3312:
-          ansible_host: 10.80.36.206  
-        rfra3313:
-          ansible_host: 10.80.36.210  
-        rfra3314:
-          ansible_host: 10.80.36.214  
-        rfra3315:
-          ansible_host: 10.80.55.2    
-        rfra3316:
-          ansible_host: 10.80.55.18   
-        rfra3331:
-          ansible_host: 10.80.36.102  
-        rfra3332:
-          ansible_host: 10.80.36.106  
-        rfra3333:
-          ansible_host: 10.80.36.110  
-        rfra3334:
-          ansible_host: 10.80.36.114  
-        rfra3335:
-          ansible_host: 10.80.38.166  
-        rfra3336:
-          ansible_host: 10.80.38.170  
-        rfra3337:
-          ansible_host: 10.80.38.174  
-        rfra3339:
-          ansible_host: 10.80.38.37   
-        rfra3411:
-          ansible_host: 10.80.36.194  
-        rfra3412:
-          ansible_host: 10.80.36.198  
-        rfra3431:
-          ansible_host: 10.80.36.94   
-        rfra3432:
-          ansible_host: 10.80.36.98   
-        rfra3511:
-          ansible_host: 10.80.36.218  
-        rfra3512:
-          ansible_host: 10.80.36.222  
-        rfra3531:
-          ansible_host: 10.80.36.118  
-        rfra3532:
-          ansible_host: 10.80.36.122  
-        rfra3711:
-          ansible_host: 10.80.38.234  
-        rfra3731:
-          ansible_host: 10.80.38.238  
-        rorfe100:
-          ansible_host: 10.78.255.7   
-        rorfe200:
-          ansible_host: 10.78.255.8   
-        rorff000:
-          ansible_host: 10.78.255.1   
-        rorff100:
-          ansible_host: 10.78.255.2   
-        rorff200:
-          ansible_host: 10.78.255.3   
-        rorff201:
-          ansible_host: 10.78.255.4   
-        rorfr000:
-          ansible_host: 10.78.255.5   
-        rorfr001:
-          ansible_host: 10.78.255.6   
-        roseb1300:
-          ansible_host: 10.78.255.226 
-        rosemm06:
-          ansible_host: 10.78.255.228 
-        rosfe100:
-          ansible_host: 10.78.255.224 
-        rosfe200:
-          ansible_host: 10.78.255.225 
-        rosff000:
-          ansible_host: 10.78.255.128 
-        rosff002:
-          ansible_host: 10.78.255.130 
-        rosff003:
-          ansible_host: 10.78.255.131 
-        rosff004:
-          ansible_host: 10.78.255.132 
-        rosff005:
-          ansible_host: 10.78.255.133 
-        rosff006:
-          ansible_host: 10.78.255.134 
-        rosff007:
-          ansible_host: 10.78.255.135 
-        rosff008:
-          ansible_host: 10.78.255.136 
-        rosff010:
-          ansible_host: 10.78.255.138 
-        rosff011:
-          ansible_host: 10.78.255.139 
-        rosff100:
-          ansible_host: 10.78.255.144 
-        rosff101:
-          ansible_host: 10.78.255.145 
-        rosff102:
-          ansible_host: 10.78.255.146 
-        rosff105:
-          ansible_host: 10.78.255.149 
-        rosff200:
-          ansible_host: 10.78.255.161 
-        rosff201:
-          ansible_host: 10.78.255.162 
-        rosff202:
-          ansible_host: 10.78.255.163 
-        rosff204:
-          ansible_host: 10.78.255.165 
-        rosfr000:
-          ansible_host: 10.78.255.72  
-        rosfr001:
-          ansible_host: 10.78.255.73  
-        rosfr002:
-          ansible_host: 10.78.255.70  
-        rosfr003:
-          ansible_host: 10.78.255.71  
-        rosfr004:
-          ansible_host: 10.78.255.64  
-        rosfr006:
-          ansible_host: 10.78.255.65  
-        rosfr008:
-          ansible_host: 10.78.255.66  
-        rosfr010:
-          ansible_host: 10.78.255.67  
-        rosfr012:
-          ansible_host: 10.78.255.68  
-        rosfr014:
-          ansible_host: 10.78.255.69  
-        rosfr016:
-          ansible_host: 10.78.255.74  
-        rosfr017:
-          ansible_host: 10.78.255.75  
-        rosfr018:
-          ansible_host: 10.78.255.76  
-        rosfr019:
-          ansible_host: 10.78.255.77  
-        rosfr020:
-          ansible_host: 10.78.255.78  
-        rosfr021:
-          ansible_host: 10.78.255.79  
-        rssff010:
-          ansible_host: 10.80.211.209 
-        rssff011:
-          ansible_host: 10.80.211.213 
-        rssff030:
-          ansible_host: 10.80.210.105 
-        rssff031:
-          ansible_host: 10.80.210.97  
-        rssff032:
-          ansible_host: 10.80.210.101 
-        rssff033:
-          ansible_host: 10.80.210.93  
-        rssff038:
-          ansible_host: 10.80.211.66  
-        rssff039:
-          ansible_host: 10.80.211.70  
-        rssff041:
-          ansible_host: 10.80.212.118 
-        rssff046:
-          ansible_host: 10.78.12.60   
-        rssff0460:
-          ansible_host: 10.78.12.58   
-        rssff0461:
-          ansible_host: 10.78.12.57   
-        rssff0462:
-          ansible_host: 10.78.12.56   
-        rssff0463:
-          ansible_host: 10.78.12.55   
-        rssff047:
-          ansible_host: 10.78.12.59   
-        rssff056:
-          ansible_host: 10.78.16.126  
-        rssff0561:
-          ansible_host: 10.78.16.123  
-        rssff0562:
-          ansible_host: 10.78.16.122  
-        rssff0563:
-          ansible_host: 10.78.16.121  
-        rssff057:
-          ansible_host: 10.78.16.125  
-        rssff060:
-          ansible_host: 10.80.210.69  
-        rssff061:
-          ansible_host: 10.80.210.73  
-        rssff068:
-          ansible_host: 10.80.211.74  
-        rssff069:
-          ansible_host: 10.80.211.78  
-        rssff071:
-          ansible_host: 10.80.212.114 
-        rssff122:
-          ansible_host: 10.80.209.21  
-        rssff130:
-          ansible_host: 10.78.9.50    
-        rssff140:
-          ansible_host: 10.78.12.125  
-        rssff150:
-          ansible_host: 10.78.16.60   
-        rssfr130:
-          ansible_host: 10.78.6.254   
-        scgo0328:
-          ansible_host: 10.80.48.141  
-        scgo0338:
-          ansible_host: 10.80.48.137  
-        snyc0148:
-          ansible_host: 10.80.52.98   
-        snyc0149:
-          ansible_host: 10.80.52.86   
-        switch_emergency:
-          ansible_host: 10.78.20.250  
-        xtt_test_device:
-          ansible_host: 10.80.225.185 
-        rbremm10:
-          ansible_host: 10.78.20.2    
-        rbremm20:
-          ansible_host: 10.78.20.66   
-        rbrff030:
-          ansible_host: 10.78.8.2     
-        rbrff031:
-          ansible_host: 10.78.12.2    
-        rbrff060:
-          ansible_host: 10.78.16.2    
-        rbrff061:
-          ansible_host: 10.78.16.66   
-        rbsff0203:
-          ansible_host: 10.78.12.28   
-        rbsff0204:
-          ansible_host: 10.78.12.29   
-        rbsff0205:
-          ansible_host: 10.78.16.28   
-        rbsff0206:
-          ansible_host: 10.78.16.29   
-        rbsff0207:
-          ansible_host: 10.78.12.27   
-        rbsff0208:
-          ansible_host: 10.78.16.27   
-        mfs4064:
-          ansible_host: 10.78.13.199  
-        mfs4063:
-          ansible_host: 10.78.13.198  
-        mfs4065:
-          ansible_host: 10.78.13.200  
-        mfs4066:
-          ansible_host: 10.78.13.201  
-        mfs4067:
-          ansible_host: 10.78.13.202  
-        mfs4068:
-          ansible_host: 10.78.13.203  
-        mfs4069:
-          ansible_host: 10.78.13.204  
-        mfs4162:
-          ansible_host: 10.78.17.6    
-        mfs4164:
-          ansible_host: 10.78.17.7    
-        mfs4166:
-          ansible_host: 10.78.17.8    
-        mfs4168:
-          ansible_host: 10.78.17.9    
-        mfs4163:
-          ansible_host: 10.78.16.78   
-        mfs4165:
-          ansible_host: 10.78.16.79   
-        mfs4167:
-          ansible_host: 10.78.16.80   
-        mfs4169:
-          ansible_host: 10.78.16.81   
-        rbsff0212:
-          ansible_host: 10.78.8.195   
-        rbsff0210:
-          ansible_host: 10.78.16.15   
-        rtdevff0207:
-          ansible_host: 10.78.13.36   
-        rtdevff0204:
-          ansible_host: 10.78.13.37   
-        rtdevff0203:
-          ansible_host: 10.78.13.38   
-        gfpa31101:
-          ansible_host: 10.78.20.15   
-        gfpa31102:
-          ansible_host: 10.78.20.16   
-        r006000:
-          ansible_host: 10.80.251.249 
-        r006001:
-          ansible_host: 10.80.251.248 
-        rbrfr170:
-          ansible_host: 10.78.2.2     
-        rbrfr171:
-          ansible_host: 10.78.2.66    
-        rbsff0101:
-          ansible_host: 10.78.12.16   
-        rbsff0102:
-          ansible_host: 10.78.12.17   
-        rbsfr0201:
-          ansible_host: 10.78.1.11    
-        rbsfr0202:
-          ansible_host: 10.78.1.9     
-        rbsfr0203:
-          ansible_host: 10.78.1.73    
-        rbsfr0204:
-          ansible_host: 10.78.1.74    
-        rbsfr0205:
-          ansible_host: 10.78.1.10    
-        rbsfr0206:
-          ansible_host: 10.78.1.75    
-        rbsfr0207:
-          ansible_host: 10.78.2.23    
-        rbsfr0208:
-          ansible_host: 10.78.2.95    
-        rosemm03:
-          ansible_host: 10.78.255.227 
-        rsrfr904:
-          ansible_host: 10.78.0.136   
-        rsrfr905:
-          ansible_host: 10.78.0.200   
-        rssff0560:
-          ansible_host: 10.78.16.124  
-        gfpa21103:
-          ansible_host: 10.78.17.3    
-        gfpa21104:
-          ansible_host: 10.78.17.4    
-        mfs4062:
-          ansible_host: 10.78.13.197  
-        mfs4070:
-          ansible_host: 10.78.13.130  
-        mfs4071:
-          ansible_host: 10.78.13.131  
-        mfs4262:
-          ansible_host: 10.78.13.205  
-        mfs4263:
-          ansible_host: 10.78.13.206  
-        mfs4264:
-          ansible_host: 10.78.13.207  
-        mfs4265:
-          ansible_host: 10.78.13.208  
-        mfs4170:
-          ansible_host: 10.78.17.130  
-        mfs4171:
-          ansible_host: 10.78.17.131  
     iosxr:
       hosts:
         dtrff001:
-          ansible_host: 10.80.255.24 
+          ansible_host: 10.80.255.24
         dtrff002:
-          ansible_host: 10.80.255.25 
+          ansible_host: 10.80.255.25
         dtrff060:
-          ansible_host: 10.80.255.28 
+          ansible_host: 10.80.255.28
         dtrff061:
-          ansible_host: 10.80.255.29 
+          ansible_host: 10.80.255.29
         dtrfr100:
-          ansible_host: 10.80.255.30 
+          ansible_host: 10.80.255.30
         dtrfr101:
-          ansible_host: 10.80.255.31 
+          ansible_host: 10.80.255.31
         rfra2735:
-          ansible_host: 10.80.1.21   
+          ansible_host: 10.80.1.21
         rfra2813:
-          ansible_host: 10.80.1.164  
+          ansible_host: 10.80.1.164
         rfra2815:
-          ansible_host: 10.80.1.4    
+          ansible_host: 10.80.1.4
         rfra2831:
-          ansible_host: 10.80.1.162  
+          ansible_host: 10.80.1.162
         rfra2833:
-          ansible_host: 10.80.1.163  
+          ansible_host: 10.80.1.163
         rfra8021:
-          ansible_host: 10.80.1.39   
+          ansible_host: 10.80.1.39
         rfra8023:
-          ansible_host: 10.80.1.40   
+          ansible_host: 10.80.1.40
         rfra8031:
-          ansible_host: 10.80.1.95   
+          ansible_host: 10.80.1.95
         rfra8033:
-          ansible_host: 10.80.1.96   
+          ansible_host: 10.80.1.96
         rlon0825:
-          ansible_host: 10.80.8.37   
+          ansible_host: 10.80.8.37
         rlon0826:
-          ansible_host: 10.80.8.38   
+          ansible_host: 10.80.8.38
         rlon0925:
-          ansible_host: 10.80.8.15   
+          ansible_host: 10.80.8.15
         rlon0926:
-          ansible_host: 10.80.8.16   
+          ansible_host: 10.80.8.16
     ios:
       hosts:
         rozff105:
-          ansible_host: 10.78.67.19  
+          ansible_host: 10.78.67.19
         rozff106:
-          ansible_host: 10.78.67.98  
+          ansible_host: 10.78.67.98
         rozff108:
-          ansible_host: 10.78.67.114 
+          ansible_host: 10.78.67.114
         r500031:
-          ansible_host: 10.80.1.97   
+          ansible_host: 10.80.1.97
         r500032:
-          ansible_host: 10.80.1.98   
+          ansible_host: 10.80.1.98
         rsrfr053:
-          ansible_host: 10.80.50.158 
+          ansible_host: 10.80.50.158
         rsrfr119:
-          ansible_host: 10.80.1.12   
+          ansible_host: 10.80.1.12
         r012825:
-          ansible_host: 10.80.34.10  
+          ansible_host: 10.80.34.10
         r001759:
-          ansible_host: 10.80.34.18  
+          ansible_host: 10.80.34.18
         r001758:
-          ansible_host: 10.80.34.22  
+          ansible_host: 10.80.34.22
         rsrfr051:
-          ansible_host: 10.80.50.154 
+          ansible_host: 10.80.50.154
         rsrfr052:
-          ansible_host: 10.80.50.162 
+          ansible_host: 10.80.50.162
         rozff104:
-          ansible_host: 10.78.67.66  
+          ansible_host: 10.78.67.66
         rozff201:
-          ansible_host: 10.78.68.18  
+          ansible_host: 10.78.68.18
         rsrff203:
-          ansible_host: 10.78.16.119 
+          ansible_host: 10.78.16.119
         rsrff207:
-          ansible_host: 10.78.16.118 
+          ansible_host: 10.78.16.118
         rsrff208:
-          ansible_host: 10.78.16.54  
+          ansible_host: 10.78.16.54
         rsrff202:
-          ansible_host: 10.78.16.56  
+          ansible_host: 10.78.16.56
         rsrff209:
-          ansible_host: 10.78.16.117 
+          ansible_host: 10.78.16.117
         rsrff206:
-          ansible_host: 10.78.16.55  
+          ansible_host: 10.78.16.55
         rozff103:
-          ansible_host: 10.78.67.50  
+          ansible_host: 10.78.67.50
         rozff203:
-          ansible_host: 10.78.68.50  
+          ansible_host: 10.78.68.50
         r500097:
-          ansible_host: 10.80.32.10  
+          ansible_host: 10.80.32.10
         r500098:
-          ansible_host: 10.80.32.78  
+          ansible_host: 10.80.32.78
         rvie0143:
-          ansible_host: 10.80.30.5   
+          ansible_host: 10.80.30.5
         tvie0113:
-          ansible_host: 10.80.30.3   
+          ansible_host: 10.80.30.3
         tf4015:
-          ansible_host: 10.80.36.126 
+          ansible_host: 10.80.36.126
         tf4115:
-          ansible_host: 10.80.36.226 
+          ansible_host: 10.80.36.226
         r010975:
-          ansible_host: 10.80.1.15   
+          ansible_host: 10.80.1.15
         r012018:
-          ansible_host: 10.80.34.129 
+          ansible_host: 10.80.34.129
         r012019:
-          ansible_host: 10.80.34.133 
+          ansible_host: 10.80.34.133
         r012824:
-          ansible_host: 10.80.34.14  
+          ansible_host: 10.80.34.14
         r500095:
-          ansible_host: 10.80.32.2   
+          ansible_host: 10.80.32.2
         r500096:
-          ansible_host: 10.80.32.66  
+          ansible_host: 10.80.32.66
         csrfr111:
-          ansible_host: 10.80.50.174 
+          ansible_host: 10.80.50.174
         rszea1801a:
           ansible_host: 10.80.225.142
         rszemh101a:
-          ansible_host: 10.80.225.19 
+          ansible_host: 10.80.225.19
         rszeb0701a:
           ansible_host: 10.80.225.198
         rszeb0201a:
@@ -623,15 +129,15 @@ all:
         rszeb1301a:
           ansible_host: 10.80.225.227
         csrkc005:
-          ansible_host: 10.80.50.74  
+          ansible_host: 10.80.50.74
         csrkdu05:
-          ansible_host: 10.80.50.66  
+          ansible_host: 10.80.50.66
         gfda21103:
-          ansible_host: 10.80.173.24 
+          ansible_host: 10.80.173.24
         gfda21203:
-          ansible_host: 10.80.173.27 
+          ansible_host: 10.80.173.27
         gfda21204:
-          ansible_host: 10.80.173.28 
+          ansible_host: 10.80.173.28
         gfda31103:
           ansible_host: 10.80.173.136
         gfda31104:
@@ -645,181 +151,181 @@ all:
         gfda31206:
           ansible_host: 10.80.173.143
         gfdc21101:
-          ansible_host: 10.80.175.6  
+          ansible_host: 10.80.175.6
         gfdd21101:
-          ansible_host: 10.80.175.18 
+          ansible_host: 10.80.175.18
         gfdd21102:
-          ansible_host: 10.80.175.19 
+          ansible_host: 10.80.175.19
         gfdd22101:
-          ansible_host: 10.80.175.20 
+          ansible_host: 10.80.175.20
         gfdd22102:
-          ansible_host: 10.80.175.21 
+          ansible_host: 10.80.175.21
         gfdd31101:
-          ansible_host: 10.80.175.22 
+          ansible_host: 10.80.175.22
         gfdd31102:
-          ansible_host: 10.80.175.23 
+          ansible_host: 10.80.175.23
         r001756:
-          ansible_host: 10.80.1.203  
+          ansible_host: 10.80.1.203
         r001757:
-          ansible_host: 10.80.1.204  
+          ansible_host: 10.80.1.204
         r006418:
-          ansible_host: 10.80.1.207  
+          ansible_host: 10.80.1.207
         r006419:
-          ansible_host: 10.80.1.208  
+          ansible_host: 10.80.1.208
         r008488:
-          ansible_host: 10.80.1.85   
+          ansible_host: 10.80.1.85
         r008824:
-          ansible_host: 10.80.1.24   
+          ansible_host: 10.80.1.24
         r010762:
-          ansible_host: 10.80.33.222 
+          ansible_host: 10.80.33.222
         r010763:
-          ansible_host: 10.80.33.226 
+          ansible_host: 10.80.33.226
         r500081:
-          ansible_host: 10.80.18.14  
+          ansible_host: 10.80.18.14
         r600081:
-          ansible_host: 10.80.18.15  
+          ansible_host: 10.80.18.15
         ramm0115:
-          ansible_host: 10.80.21.4   
+          ansible_host: 10.80.21.4
         ramm0145:
-          ansible_host: 10.80.21.47  
+          ansible_host: 10.80.21.47
         rbrfc001:
-          ansible_host: 10.80.18.9   
+          ansible_host: 10.80.18.9
         rcef0402:
           ansible_host: 10.80.192.109
         rcgo0323:
-          ansible_host: 10.80.16.7   
+          ansible_host: 10.80.16.7
         rcgo0327:
-          ansible_host: 10.80.16.12  
+          ansible_host: 10.80.16.12
         rcgo0328:
-          ansible_host: 10.80.16.13  
+          ansible_host: 10.80.16.13
         rcgo0333:
-          ansible_host: 10.80.16.3   
+          ansible_host: 10.80.16.3
         rcgo0337:
-          ansible_host: 10.80.16.10  
+          ansible_host: 10.80.16.10
         rcgo0338:
-          ansible_host: 10.80.16.11  
+          ansible_host: 10.80.16.11
         rffm0112:
-          ansible_host: 10.80.1.54   
+          ansible_host: 10.80.1.54
         rffm0122:
-          ansible_host: 10.80.1.76   
+          ansible_host: 10.80.1.76
         rfp201:
-          ansible_host: 10.80.175.5  
+          ansible_host: 10.80.175.5
         rfra2021:
-          ansible_host: 10.80.1.81   
+          ansible_host: 10.80.1.81
         rfra2311:
-          ansible_host: 10.80.1.67   
+          ansible_host: 10.80.1.67
         rfra2321:
-          ansible_host: 10.80.1.82   
+          ansible_host: 10.80.1.82
         rfra3011:
-          ansible_host: 10.80.35.233 
+          ansible_host: 10.80.35.233
         rfra3031:
-          ansible_host: 10.80.35.237 
+          ansible_host: 10.80.35.237
         rfra5111:
-          ansible_host: 10.80.177.90 
+          ansible_host: 10.80.177.90
         rfra5131:
-          ansible_host: 10.80.224.34 
+          ansible_host: 10.80.224.34
         rhkg0121:
-          ansible_host: 10.80.29.6   
+          ansible_host: 10.80.29.6
         rlei001:
-          ansible_host: 10.80.1.193  
+          ansible_host: 10.80.1.193
         rlei002:
-          ansible_host: 10.80.1.194  
+          ansible_host: 10.80.1.194
         rlon0804:
-          ansible_host: 10.80.8.35   
+          ansible_host: 10.80.8.35
         rlon0806:
-          ansible_host: 10.80.8.36   
+          ansible_host: 10.80.8.36
         rlon0904:
-          ansible_host: 10.80.8.12   
+          ansible_host: 10.80.8.12
         rlon0906:
-          ansible_host: 10.80.8.13   
+          ansible_host: 10.80.8.13
         rmad0125:
-          ansible_host: 10.80.26.1   
+          ansible_host: 10.80.26.1
         rmad0135:
-          ansible_host: 10.80.26.8   
+          ansible_host: 10.80.26.8
         rmil0145:
-          ansible_host: 10.80.27.9   
+          ansible_host: 10.80.27.9
         rmil0155:
-          ansible_host: 10.80.27.11  
+          ansible_host: 10.80.27.11
         rnyc0110:
-          ansible_host: 10.80.16.8   
+          ansible_host: 10.80.16.8
         rnyc0117:
-          ansible_host: 10.80.20.1   
+          ansible_host: 10.80.20.1
         rnyc0140:
-          ansible_host: 10.80.16.20  
+          ansible_host: 10.80.16.20
         rnyc0147:
-          ansible_host: 10.80.20.11  
+          ansible_host: 10.80.20.11
         rnyc0148:
-          ansible_host: 10.80.20.8   
+          ansible_host: 10.80.20.8
         rnyc0149:
-          ansible_host: 10.80.20.9   
+          ansible_host: 10.80.20.9
         rozff102:
-          ansible_host: 10.78.67.34  
+          ansible_host: 10.78.67.34
         rozff202:
-          ansible_host: 10.78.68.34  
+          ansible_host: 10.78.68.34
         rpar0117:
-          ansible_host: 10.80.28.5   
+          ansible_host: 10.80.28.5
         rpar0127:
-          ansible_host: 10.80.28.1   
+          ansible_host: 10.80.28.1
         rrrff001:
           ansible_host: 10.80.192.107
         rrrfr100:
           ansible_host: 10.80.192.106
         rsin0135:
-          ansible_host: 10.80.29.1   
+          ansible_host: 10.80.29.1
         rsreb1431:
-          ansible_host: 10.80.255.13 
+          ansible_host: 10.80.255.13
         rsrfbu11:
-          ansible_host: 10.80.1.45   
+          ansible_host: 10.80.1.45
         rsrfbu21:
-          ansible_host: 10.80.1.46   
+          ansible_host: 10.80.1.46
         rsrfe101:
-          ansible_host: 10.78.20.70  
+          ansible_host: 10.78.20.70
         rsrff008:
-          ansible_host: 10.80.1.196  
+          ansible_host: 10.80.1.196
         rsrff019:
-          ansible_host: 10.80.1.11   
+          ansible_host: 10.80.1.11
         rsrff037:
           ansible_host: 10.80.192.103
         rsrff040:
-          ansible_host: 10.80.175.2  
+          ansible_host: 10.80.175.2
         rsrff051:
-          ansible_host: 10.80.33.34  
+          ansible_host: 10.80.33.34
         rsrff052:
-          ansible_host: 10.80.33.26  
+          ansible_host: 10.80.33.26
         rsrff053:
-          ansible_host: 10.80.33.30  
+          ansible_host: 10.80.33.30
         rsrff117:
-          ansible_host: 10.78.9.252  
+          ansible_host: 10.78.9.252
         rsrff121:
-          ansible_host: 10.80.1.197  
+          ansible_host: 10.80.1.197
         rsrff200:
-          ansible_host: 10.78.16.57  
+          ansible_host: 10.78.16.57
         rsrff201:
-          ansible_host: 10.78.16.120 
+          ansible_host: 10.78.16.120
         rsrff401:
-          ansible_host: 10.80.1.223  
+          ansible_host: 10.80.1.223
         rsrff402:
-          ansible_host: 10.80.1.225  
+          ansible_host: 10.80.1.225
         rsrff404:
-          ansible_host: 10.80.1.229  
+          ansible_host: 10.80.1.229
         rsrff411:
-          ansible_host: 10.80.1.226  
+          ansible_host: 10.80.1.226
         rsrff412:
-          ansible_host: 10.80.1.228  
+          ansible_host: 10.80.1.228
         rsrfr110:
-          ansible_host: 10.78.2.96   
+          ansible_host: 10.78.2.96
         rsrfr117:
-          ansible_host: 10.78.2.103  
+          ansible_host: 10.78.2.103
         rsrfr121:
-          ansible_host: 10.80.34.154 
+          ansible_host: 10.80.34.154
         rsrkc001:
-          ansible_host: 10.80.18.7   
+          ansible_host: 10.80.18.7
         rsrkc003:
-          ansible_host: 10.80.18.12  
+          ansible_host: 10.80.18.12
         rsrkdu01:
-          ansible_host: 10.80.18.8   
+          ansible_host: 10.80.18.8
         rsrkdu03:
-          ansible_host: 10.80.18.13  
+          ansible_host: 10.80.18.13
         rsseb1301:
           ansible_host: 10.80.225.225
         rsseb1411:
@@ -829,51 +335,51 @@ all:
         rssemh101:
           ansible_host: 10.80.225.177
         rssemi201:
-          ansible_host: 10.80.225.49 
+          ansible_host: 10.80.225.49
         rssemi601:
           ansible_host: 10.80.225.183
         rssemr101:
-          ansible_host: 10.80.255.11 
+          ansible_host: 10.80.255.11
         rssemr121:
-          ansible_host: 10.80.225.17 
+          ansible_host: 10.80.225.17
         rssemr122:
-          ansible_host: 10.80.225.33 
+          ansible_host: 10.80.225.33
         rssemr201:
-          ansible_host: 10.80.255.12 
+          ansible_host: 10.80.255.12
         rssemr221:
-          ansible_host: 10.80.225.81 
+          ansible_host: 10.80.225.81
         rssemr222:
-          ansible_host: 10.80.225.97 
+          ansible_host: 10.80.225.97
         rssfb011:
-          ansible_host: 10.80.39.3   
+          ansible_host: 10.80.39.3
         rssfb014:
-          ansible_host: 10.80.39.7   
+          ansible_host: 10.80.39.7
         rssfb021:
-          ansible_host: 10.80.39.4   
+          ansible_host: 10.80.39.4
         rssfb023:
-          ansible_host: 10.80.39.6   
+          ansible_host: 10.80.39.6
         rssfb024:
-          ansible_host: 10.80.39.8   
+          ansible_host: 10.80.39.8
         rssff006:
-          ansible_host: 10.80.192.76 
+          ansible_host: 10.80.192.76
         rssff007:
-          ansible_host: 10.80.192.77 
+          ansible_host: 10.80.192.77
         rssff034:
-          ansible_host: 10.80.211.82 
+          ansible_host: 10.80.211.82
         rssff035:
-          ansible_host: 10.80.211.86 
+          ansible_host: 10.80.211.86
         rssff040:
           ansible_host: 10.80.224.142
         rssff064:
-          ansible_host: 10.80.211.90 
+          ansible_host: 10.80.211.90
         rssff065:
-          ansible_host: 10.80.211.94 
+          ansible_host: 10.80.211.94
         rssff070:
           ansible_host: 10.80.224.134
         rsskc001:
-          ansible_host: 10.80.50.110 
+          ansible_host: 10.80.50.110
         rsskdu01:
-          ansible_host: 10.80.50.130 
+          ansible_host: 10.80.50.130
         rszea0201a:
           ansible_host: 10.80.225.130
         rszeb1411:
@@ -881,207 +387,207 @@ all:
         rszeb1412:
           ansible_host: 10.80.225.251
         rszemh201:
-          ansible_host: 10.80.225.83 
+          ansible_host: 10.80.225.83
         rszemi501:
           ansible_host: 10.80.225.179
         rszemi502:
           ansible_host: 10.80.225.180
         rszemi503:
-          ansible_host: 10.80.225.20 
+          ansible_host: 10.80.225.20
         rszemi504:
-          ansible_host: 10.80.225.21 
+          ansible_host: 10.80.225.21
         rszemi601:
           ansible_host: 10.80.225.184
         rszemr101:
-          ansible_host: 10.80.225.35 
+          ansible_host: 10.80.225.35
         rszemr201:
-          ansible_host: 10.80.225.99 
+          ansible_host: 10.80.225.99
         rvie0115:
-          ansible_host: 10.80.30.2   
+          ansible_host: 10.80.30.2
         rvie0145:
-          ansible_host: 10.80.30.4   
+          ansible_host: 10.80.30.4
         rzrh0335:
-          ansible_host: 10.80.31.2   
+          ansible_host: 10.80.31.2
         rzrh0345:
-          ansible_host: 10.80.31.22  
+          ansible_host: 10.80.31.22
         sarff030:
-          ansible_host: 10.80.192.84 
+          ansible_host: 10.80.192.84
         sarff031:
-          ansible_host: 10.80.192.85 
+          ansible_host: 10.80.192.85
         sarff060:
-          ansible_host: 10.80.192.86 
+          ansible_host: 10.80.192.86
         sarff061:
-          ansible_host: 10.80.192.95 
+          ansible_host: 10.80.192.95
         scef0401:
-          ansible_host: 10.80.255.5  
+          ansible_host: 10.80.255.5
         scef0402:
-          ansible_host: 10.80.255.6  
+          ansible_host: 10.80.255.6
         sfra3011:
-          ansible_host: 10.80.35.234 
+          ansible_host: 10.80.35.234
         sfra3031:
-          ansible_host: 10.80.35.238 
+          ansible_host: 10.80.35.238
         spcgo401:
-          ansible_host: 10.80.48.94  
+          ansible_host: 10.80.48.94
         spcgo404:
-          ansible_host: 10.80.48.98  
+          ansible_host: 10.80.48.98
         spcgo531:
-          ansible_host: 10.80.48.22  
+          ansible_host: 10.80.48.22
         spfra5131:
-          ansible_host: 10.80.224.38 
+          ansible_host: 10.80.224.38
         spnyc0112:
-          ansible_host: 10.80.52.14  
+          ansible_host: 10.80.52.14
         spnyc0141:
-          ansible_host: 10.80.52.78  
+          ansible_host: 10.80.52.78
         sppar0122:
-          ansible_host: 10.80.60.25  
+          ansible_host: 10.80.60.25
         sppar115:
-          ansible_host: 10.80.60.30  
+          ansible_host: 10.80.60.30
         tamm0111:
-          ansible_host: 10.80.53.54  
+          ansible_host: 10.80.53.54
         tamm0141:
-          ansible_host: 10.80.29.15  
+          ansible_host: 10.80.29.15
         tc4003:
-          ansible_host: 10.80.16.27  
+          ansible_host: 10.80.16.27
         tf3151:
-          ansible_host: 10.80.33.142 
+          ansible_host: 10.80.33.142
         tf31e1:
-          ansible_host: 10.80.39.1   
+          ansible_host: 10.80.39.1
         tf31u1:
-          ansible_host: 10.80.33.2   
+          ansible_host: 10.80.33.2
         tf32e1:
-          ansible_host: 10.80.39.2   
+          ansible_host: 10.80.39.2
         tf32u1:
-          ansible_host: 10.80.33.130 
+          ansible_host: 10.80.33.130
         tf4017:
           ansible_host: 10.80.251.138
         tf4018:
           ansible_host: 10.80.251.118
         thkg0123:
-          ansible_host: 10.80.29.14  
+          ansible_host: 10.80.29.14
         tlon0301:
-          ansible_host: 10.80.8.50   
+          ansible_host: 10.80.8.50
         tlon0901:
-          ansible_host: 10.80.8.14   
+          ansible_host: 10.80.8.14
         tmad0122:
-          ansible_host: 10.80.26.3   
+          ansible_host: 10.80.26.3
         tmad0131:
-          ansible_host: 10.80.29.16  
+          ansible_host: 10.80.29.16
         tmil0141:
-          ansible_host: 10.80.27.10  
+          ansible_host: 10.80.27.10
         tmil0151:
-          ansible_host: 10.80.27.12  
+          ansible_host: 10.80.27.12
         tnyc0112:
-          ansible_host: 10.80.20.4   
+          ansible_host: 10.80.20.4
         tnyc0141:
-          ansible_host: 10.80.20.14  
+          ansible_host: 10.80.20.14
         tpar0112:
-          ansible_host: 10.80.28.9   
+          ansible_host: 10.80.28.9
         tpar0121:
-          ansible_host: 10.80.28.8   
+          ansible_host: 10.80.28.8
         tsin0131:
-          ansible_host: 10.80.29.13  
+          ansible_host: 10.80.29.13
         tzrh0331:
-          ansible_host: 10.80.31.4   
+          ansible_host: 10.80.31.4
         tzrh0341:
-          ansible_host: 10.80.31.23  
+          ansible_host: 10.80.31.23
         zrb22001:
-          ansible_host: 10.80.222.18 
+          ansible_host: 10.80.222.18
         zrb72001:
-          ansible_host: 10.80.222.38 
+          ansible_host: 10.80.222.38
         tf2411:
-          ansible_host: 10.80.1.230  
+          ansible_host: 10.80.1.230
         rozff100:
-          ansible_host: 10.78.67.2   
+          ansible_host: 10.78.67.2
         rozfr000:
-          ansible_host: 10.78.64.2   
+          ansible_host: 10.78.64.2
         rozfr001:
-          ansible_host: 10.78.64.18  
+          ansible_host: 10.78.64.18
         rozfr002:
-          ansible_host: 10.78.64.34  
+          ansible_host: 10.78.64.34
         rozfr003:
-          ansible_host: 10.78.64.50  
+          ansible_host: 10.78.64.50
         rozfr004:
-          ansible_host: 10.78.64.66  
+          ansible_host: 10.78.64.66
         rozfr005:
-          ansible_host: 10.78.64.82  
+          ansible_host: 10.78.64.82
         rozfr006:
-          ansible_host: 10.78.64.98  
+          ansible_host: 10.78.64.98
         rozfr007:
-          ansible_host: 10.78.64.114 
+          ansible_host: 10.78.64.114
         rozfr008:
-          ansible_host: 10.78.64.130 
+          ansible_host: 10.78.64.130
         rozfr009:
-          ansible_host: 10.78.64.146 
+          ansible_host: 10.78.64.146
         rozfr010:
-          ansible_host: 10.78.64.162 
+          ansible_host: 10.78.64.162
         rozfr011:
-          ansible_host: 10.78.64.178 
+          ansible_host: 10.78.64.178
         rozfr012:
-          ansible_host: 10.78.64.194 
+          ansible_host: 10.78.64.194
         rozfr013:
-          ansible_host: 10.78.64.210 
+          ansible_host: 10.78.64.210
         rozfr014:
-          ansible_host: 10.78.64.226 
+          ansible_host: 10.78.64.226
         rozfr015:
-          ansible_host: 10.78.64.242 
+          ansible_host: 10.78.64.242
         rozfr016:
-          ansible_host: 10.78.64.99  
+          ansible_host: 10.78.64.99
         rozfr017:
-          ansible_host: 10.78.64.115 
+          ansible_host: 10.78.64.115
         rozfr018:
-          ansible_host: 10.78.64.131 
+          ansible_host: 10.78.64.131
         rozfr019:
-          ansible_host: 10.78.64.147 
+          ansible_host: 10.78.64.147
         rozfr100:
-          ansible_host: 10.78.65.2   
+          ansible_host: 10.78.65.2
         rozfr101:
-          ansible_host: 10.78.65.18  
+          ansible_host: 10.78.65.18
         rozfr102:
-          ansible_host: 10.78.65.34  
+          ansible_host: 10.78.65.34
         rozfr103:
-          ansible_host: 10.78.65.50  
+          ansible_host: 10.78.65.50
         rozfr104:
-          ansible_host: 10.78.65.66  
+          ansible_host: 10.78.65.66
         rozfr105:
-          ansible_host: 10.78.65.82  
+          ansible_host: 10.78.65.82
         rozfr106:
-          ansible_host: 10.78.65.98  
+          ansible_host: 10.78.65.98
         rozfr107:
-          ansible_host: 10.78.65.114 
+          ansible_host: 10.78.65.114
         rozfr108:
-          ansible_host: 10.78.65.130 
+          ansible_host: 10.78.65.130
         rozfr109:
-          ansible_host: 10.78.65.146 
+          ansible_host: 10.78.65.146
         rozfr110:
-          ansible_host: 10.78.65.162 
+          ansible_host: 10.78.65.162
         rozfr111:
-          ansible_host: 10.78.65.178 
+          ansible_host: 10.78.65.178
         rozfr112:
-          ansible_host: 10.78.65.194 
+          ansible_host: 10.78.65.194
         rozfr113:
-          ansible_host: 10.78.65.210 
+          ansible_host: 10.78.65.210
         rozfr114:
-          ansible_host: 10.78.65.226 
+          ansible_host: 10.78.65.226
         rozfr115:
-          ansible_host: 10.78.65.242 
+          ansible_host: 10.78.65.242
         rsrfr101:
-          ansible_host: 10.78.2.90   
+          ansible_host: 10.78.2.90
         rsrfr102:
-          ansible_host: 10.78.2.51   
+          ansible_host: 10.78.2.51
         rsrfr103:
-          ansible_host: 10.78.2.91   
+          ansible_host: 10.78.2.91
         rsrfr104:
-          ansible_host: 10.78.2.52   
+          ansible_host: 10.78.2.52
         rsrfr105:
-          ansible_host: 10.78.2.92   
+          ansible_host: 10.78.2.92
         rsrfr106:
-          ansible_host: 10.78.2.53   
+          ansible_host: 10.78.2.53
         rsrfr107:
-          ansible_host: 10.78.2.93   
+          ansible_host: 10.78.2.93
         rsrfr108:
-          ansible_host: 10.78.2.54   
+          ansible_host: 10.78.2.54
         rsrfr109:
-          ansible_host: 10.78.2.94   
+          ansible_host: 10.78.2.94
         tf4001:
           ansible_host: 10.80.251.101
         tf4003:
@@ -1095,92 +601,92 @@ all:
         tf4009:
           ansible_host: 10.80.251.109
         r010764:
-          ansible_host: 10.80.50.166 
+          ansible_host: 10.80.50.166
         r010765:
-          ansible_host: 10.80.50.170 
+          ansible_host: 10.80.50.170
         csrfc011:
-          ansible_host: 10.80.251.26 
+          ansible_host: 10.80.251.26
         rfra2012:
-          ansible_host: 10.80.1.66   
+          ansible_host: 10.80.1.66
         rozff004:
-          ansible_host: 10.78.66.66  
+          ansible_host: 10.78.66.66
         rozff010:
-          ansible_host: 10.78.66.162 
+          ansible_host: 10.78.66.162
         rozff101:
-          ansible_host: 10.78.67.18  
+          ansible_host: 10.78.67.18
         rozff200:
-          ansible_host: 10.78.68.2   
+          ansible_host: 10.78.68.2
         rrrff060:
-          ansible_host: 10.80.192.60 
+          ansible_host: 10.80.192.60
         rsmvpn1:
-          ansible_host: 10.78.2.24   
+          ansible_host: 10.78.2.24
         rsrfe100:
-          ansible_host: 10.78.20.14  
+          ansible_host: 10.78.20.14
         rsrff010:
-          ansible_host: 10.78.10.186 
+          ansible_host: 10.78.10.186
         rsrff100:
-          ansible_host: 10.78.13.62  
+          ansible_host: 10.78.13.62
         rsrff101:
-          ansible_host: 10.78.12.123 
+          ansible_host: 10.78.12.123
         rsrff102:
-          ansible_host: 10.78.9.254  
+          ansible_host: 10.78.9.254
         rsrff103:
-          ansible_host: 10.78.8.254  
+          ansible_host: 10.78.8.254
         rsrff104:
-          ansible_host: 10.78.9.253  
+          ansible_host: 10.78.9.253
         rsrff105:
-          ansible_host: 10.80.255.33 
+          ansible_host: 10.80.255.33
         rsrff106:
-          ansible_host: 10.78.13.59  
+          ansible_host: 10.78.13.59
         rsrff107:
-          ansible_host: 10.78.13.61  
+          ansible_host: 10.78.13.61
         rsrff108:
-          ansible_host: 10.78.13.58  
+          ansible_host: 10.78.13.58
         rsrff109:
-          ansible_host: 10.78.13.60  
+          ansible_host: 10.78.13.60
         rsrfr100:
-          ansible_host: 10.78.2.50   
+          ansible_host: 10.78.2.50
         rszemi201a:
-          ansible_host: 10.78.69.34  
+          ansible_host: 10.78.69.34
         rszemi201b:
-          ansible_host: 10.78.69.35  
+          ansible_host: 10.78.69.35
         rszemi202a:
-          ansible_host: 10.78.69.36  
+          ansible_host: 10.78.69.36
         rszemi202b:
-          ansible_host: 10.78.69.37  
+          ansible_host: 10.78.69.37
         rszemi203a:
-          ansible_host: 10.78.69.38  
+          ansible_host: 10.78.69.38
         rszff030:
           ansible_host: 10.80.251.130
         rszff031:
-          ansible_host: 10.80.251.35 
+          ansible_host: 10.80.251.35
         rszff032:
-          ansible_host: 10.80.251.45 
+          ansible_host: 10.80.251.45
         rszff060:
           ansible_host: 10.80.251.160
         rszff061:
-          ansible_host: 10.80.251.36 
+          ansible_host: 10.80.251.36
         rszff062:
-          ansible_host: 10.80.251.44 
+          ansible_host: 10.80.251.44
         sfra6001:
-          ansible_host: 10.80.251.5  
+          ansible_host: 10.80.251.5
         sfra6002:
-          ansible_host: 10.80.251.1  
+          ansible_host: 10.80.251.1
         tf2711:
-          ansible_host: 10.80.251.27 
+          ansible_host: 10.80.251.27
         tf2911:
-          ansible_host: 10.80.251.8  
+          ansible_host: 10.80.251.8
         tf4011:
           ansible_host: 10.80.251.111
         tf4012:
           ansible_host: 10.80.251.112
         tf4013:
-          ansible_host: 10.80.251.37 
+          ansible_host: 10.80.251.37
         tf4014:
           ansible_host: 10.80.251.211
         tf4020:
           ansible_host: 10.80.251.161
         tf6001:
-          ansible_host: 10.80.251.60 
+          ansible_host: 10.80.251.60
         rsrff414:
           ansible_host: 10.80.1.222
