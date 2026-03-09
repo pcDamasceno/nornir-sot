@@ -254,3 +254,4 @@
     - netbox_discovery_strict_validation | bool
     - not (netbox_discovery_ignore_errors | bool)
   tags: [cables]
+
