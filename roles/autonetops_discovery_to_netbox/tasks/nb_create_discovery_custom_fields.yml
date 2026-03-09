@@ -1,0 +1,16 @@
+---
+
+- name: "DISCOVERY | Create or update NetBox Custom Fields"
+  netbox.netbox.netbox_custom_field:
+    netbox_url: "{{ netbox_discovery_url }}"
+    netbox_token: "{{ netbox_discovery_token }}"
+    validate_certs: "{{ netbox_discovery_validate_certs }}"
+    data:
+      name: "{{ item.name }}"
+      type: "{{ item.type | default('text') }}"
+      required: "{{ item.required | default(false) }}"
+      content_types:
+        - dcim.device
+    state: present
+  loop: "{{ netbox_discovery_custom_fields }}"
+  delegate_to: localhost

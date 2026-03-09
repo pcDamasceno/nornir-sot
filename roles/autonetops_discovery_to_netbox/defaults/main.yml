@@ -9,6 +9,7 @@ netbox_discovery_validate_certs: false
 # Discovery Behavior Configuration
 netbox_discovery_enabled: true
 netbox_discovery_create_site: true
+netbox_discovery_create_custom_fields: true
 netbox_discovery_create_devices: true
 netbox_discovery_create_interfaces: true
 netbox_discovery_create_ip_addresses: true
@@ -154,3 +155,24 @@ netbox_discovery_strict_validation: false
 # Cleanup Settings
 netbox_discovery_cleanup_orphaned: false
 netbox_discovery_cleanup_dry_run: true
+
+# NetBox Custom Fields to Create and Populate
+# Each entry creates the field in NetBox and sets its value on the device.
+#   - name:     NetBox custom field name
+#   - type:     NetBox field type (text, integer, boolean, url, json, date, ...)
+#   - required: whether the field is required
+#   - value:    Jinja2 template resolved at runtime against discovered_device facts
+netbox_discovery_custom_fields:
+  - name: "software_version"
+    type: "text"
+    required: false
+    value: "{{ discovered_device.os_version }}"
+  # Add more fields as needed:
+  # - name: "device_model"
+  #   type: "text"
+  #   required: false
+  #   value: "{{ discovered_device.model }}"
+  # - name: "device_vendor"
+  #   type: "text"
+  #   required: false
+  #   value: "{{ discovered_device.vendor }}"
