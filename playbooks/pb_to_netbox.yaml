@@ -10,4 +10,4 @@
     - name: "Discovery"
       include_role:
         name: autonetops_discovery_to_netbox
-      tags: [discovery, collect, process, netbox]
+      tags: [collect, cables]

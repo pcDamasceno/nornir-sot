@@ -228,12 +228,36 @@ class NetBoxPrimaryIPSetter:
                         logger.info(f"    Found IP: {ip.address}")
 
         if not management_ips:
-            result['message'] = "No management interfaces with IPs found"
             logger.warning(f"  ⊘ No management interfaces with IPs found for {device.name}")
-            return result
+            logger.info(f"  Checking for loopback1080 interface...")
 
-        # Use the first management IP found
-        selected = management_ips[0]
+            # Look for loopback1080 interface
+            loopback_ips = []
+            for interface in interfaces:
+                if interface.name.lower() == 'loopback1080':
+                    logger.info(f"  ✓ Found loopback1080 interface")
+
+                    # Get IPs for this interface
+                    ips = self.get_interface_ips(interface.id)
+
+                    if ips:
+                        for ip in ips:
+                            loopback_ips.append({
+                                'interface': interface,
+                                'ip': ip
+                            })
+                            logger.info(f"    Found IP: {ip.address}")
+
+            if not loopback_ips:
+                result['message'] = "No management interfaces or loopback1080 with IPs found"
+                logger.warning(f"  ⊘ No loopback1080 interface with IPs found for {device.name}")
+                return result
+
+            # Use the first loopback1080 IP found
+            selected = loopback_ips[0]
+        else:
+            # Use the first management IP found
+            selected = management_ips[0]
         interface = selected['interface']
         ip = selected['ip']
 
