@@ -43,7 +43,8 @@ class FilterModule(object):
             'is_management_interface': self.is_management_interface,
             'should_include_interface': self.should_include_interface,
             'normalize_mac_address': self.normalize_mac_address,
-            'enhance_lldp_with_details': self.enhance_lldp_with_details
+            'enhance_lldp_with_details': self.enhance_lldp_with_details,
+            'extract_os_version': self.extract_os_version
         }
 
     def normalize_interface_name(self, interface_name: str) -> str:
@@ -255,4 +256,39 @@ class FilterModule(object):
             enhanced_neighbors.append(enhanced_neighbor)
 
         return enhanced_neighbors
+
+    def extract_os_version(self, os_version_string):
+        """
+        Extract version number from complex OS version strings
+        Examples:
+        - 'Linux Software (X86_64BI_LINUX-ADVENTERPRISEK9-M), Version 17.12.1, RELEASE SOFTWARE (fc5)' -> '17.12.1'
+        - '15.2(4)S5 [IOS xe]' -> '15.2(4)S5'
+        - 'v2.1.0 [build 123]' -> '2.1.0'
+        """
+        if not os_version_string:
+            return 'Unknown'
+
+        os_version_string = str(os_version_string).strip()
+
+        # Remove common quote characters and trailing markers
+        os_version_string = os_version_string.strip("\"',;)=> ")
+
+        # Try to match version patterns in order of specificity
+        # Pattern 1: Match "Version X.X.X" explicitly
+        version_match = re.search(r'[V|v]ersion\s+(\d+[\.\d]+)', os_version_string)
+        if version_match:
+            return version_match.group(1)
+
+        # Pattern 2: Match semantic versioning (X.Y.Z or X.Y.Z(W)S# etc.) at start or after keywords
+        version_match = re.search(r'(\d+\.\d+(?:\.\d+)?(?:\([^)]*\))?(?:[A-Z]\d+)*)', os_version_string)
+        if version_match:
+            return version_match.group(1)
+
+        # Pattern 3: Match just version numbers with dots
+        version_match = re.search(r'(\d+[\.\d]+)', os_version_string)
+        if version_match:
+            return version_match.group(1)
+
+        # Fallback: return the first 50 characters or the whole string
+        return os_version_string[:50] if len(os_version_string) > 50 else os_version_string
 

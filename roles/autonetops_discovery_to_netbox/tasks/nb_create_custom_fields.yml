@@ -9,8 +9,9 @@
       name: "{{ item.name }}"
       type: "{{ item.type | default('text') }}"
       required: "{{ item.required | default(false) }}"
-      content_types:
+      object_types:
         - dcim.device
     state: present
   loop: "{{ netbox_discovery_custom_fields }}"
+  run_once: true
   delegate_to: localhost

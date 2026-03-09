@@ -17,7 +17,7 @@
       hostname: "{{ napalm_facts.napalm_facts.hostname | upper }}"
       model: "{{ napalm_facts.napalm_facts.model | default('Unknown') }}"
       serial_number: "{{ napalm_facts.napalm_facts.serial_number | default('') }}"
-      os_version: "{{ napalm_facts.napalm_facts.os_version | default('Unknown') }}"
+      os_version: "{{ napalm_facts.napalm_facts.os_version | default('Unknown') | extract_os_version }}"
       uptime: "{{ napalm_facts.napalm_facts.uptime | default(0) }}"
       vendor: "{{ napalm_facts.napalm_facts.vendor | default(ansible_network_os) }}"
       fqdn: "{{ napalm_facts.napalm_facts.fqdn | default(napalm_facts.napalm_facts.hostname) | upper }}"

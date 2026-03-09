@@ -1,66 +1,15 @@
 all:
   children:
+    ios:
+      hosts:
+        r1:
+          ansible_host: 172.20.20.11
+        r2:
+          ansible_host: 172.20.20.12
+        r3:
+          ansible_host: 172.20.20.13
     eos:
       hosts:
-        RXTFF300:
-          ansible_host: 10.78.12.140
-        RXTFF301:
-          ansible_host: 10.78.12.141
-        RXTFF302:
-          ansible_host: 10.78.12.142
-        RXTFF303:
-          ansible_host: 10.78.12.143
-        RXTFF304:
-          ansible_host: 10.78.12.144
-        RXTFF305:
-          ansible_host: 10.78.12.145
-        RXTFF306:
-          ansible_host: 10.78.12.146
-        RXTFF307:
-          ansible_host: 10.78.12.147
-        RXTFF308:
-          ansible_host: 10.78.12.148
-        RXTFF309:
-          ansible_host: 10.78.12.149
-        RXTFF310:
-          ansible_host: 10.78.12.150
-        RXTFF311:
-          ansible_host: 10.78.12.151
-        RXTFF312:
-          ansible_host: 10.78.12.152
-        RXTFF313:
-          ansible_host: 10.78.12.153
-        RXTFF314:
-          ansible_host: 10.78.12.158
-        RXTFF316:
-          ansible_host: 10.78.12.177
-        RXTFF317:
-          ansible_host: 10.78.12.178
-        RXTFF318:
-          ansible_host: 10.78.12.179
-        RXTFF319:
-          ansible_host: 10.78.12.180
-        RXTFF320:
-          ansible_host: 10.78.12.200
-        RXTFF321:
-          ansible_host: 10.78.12.201
-        RXTFF322:
-          ansible_host: 10.78.12.202
-        RXTFF323:
-          ansible_host: 10.78.12.203
-        RXTFF350:
-          ansible_host: 10.78.12.160
-        RXTFF351:
-          ansible_host: 10.78.12.161
-        RXTFF352:
-          ansible_host: 10.78.12.162
-        RXTFF353:
-          ansible_host: 10.78.12.163
-        RXTFF354:
-          ansible_host: 10.78.12.164
-        RXTFF398:
-          ansible_host: 10.78.12.170
-        RXTFF399:
-          ansible_host: 10.78.12.171
-        RXTFF356:
-          ansible_host: 10.78.12.165
+        r4:
+          ansible_host: 172.20.20.14
+
