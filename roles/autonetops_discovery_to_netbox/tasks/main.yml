@@ -26,7 +26,7 @@
 - name: "DISCOVERY | Create or update NetBox Custom Fields"
   include_tasks: nb_create_custom_fields.yml
   when: netbox_discovery_create_custom_fields | bool
-  tags: [create, custom_fields, discovery]
+  tags: [create, discovery]
 
 - name: "DISCOVERY | Create or update NetBox device"
   include_tasks: create_device.yml

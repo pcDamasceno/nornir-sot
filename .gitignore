@@ -2,3 +2,6 @@
 inv_all.yaml
 inv.yaml
 ADMIN_*.md
+vault_*.yaml
+*.log
+*.pyc

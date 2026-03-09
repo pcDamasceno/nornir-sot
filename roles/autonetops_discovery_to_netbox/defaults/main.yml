@@ -27,8 +27,8 @@ netbox_discovery_napalm_facts:
 # Site Configuration
 netbox_discovery_site_defaults:
   status: "active"
-  tenant: "DB_NET"
-  description_template: "Auto-discovered site: {{ site_name }}"
+  tenant: "AUTONETOPS_LABS"
+  description_template: "Site: {{ site_name }}"
 
 # Device Configuration
 netbox_discovery_device_defaults:
