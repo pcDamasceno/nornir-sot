@@ -1,6 +1,7 @@
 - name: To Netbox
   hosts: all
   gather_facts: false
+  serial: 10
   vars:
     ansible_site_name: "{{ site_name }}"
     netbox_discovery_debug: true
@@ -10,4 +11,4 @@
     - name: "Discovery"
       include_role:
         name: autonetops_discovery_to_netbox
-      tags: [collect, cables]
+      tags: [discovery, collect, process, cables, netbox]

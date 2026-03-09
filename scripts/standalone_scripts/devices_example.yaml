@@ -1,0 +1,19 @@
+# Example devices file for gather_vrf_info.py
+#
+# This file defines the network devices to collect VRF information from.
+# Each device should specify name, host (IP or hostname), and platform.
+#
+# Supported platforms:
+#   - cisco_iosxe (IOS-XE devices)
+#   - cisco_ios (IOS devices)
+#   - cisco_iosxr (IOS-XR devices)
+#   - cisco_nxos (NX-OS devices)
+
+devices:
+  - name: RSRFF100
+    host: 10.79.1.215
+    platform: cisco_iosxe
+
+  - name: RAMM0145
+    host: 10.80.21.47
+    platform: cisco_iosxe
