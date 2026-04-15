@@ -28,46 +28,12 @@
   delegate_to: localhost
   register: device_type_result
 
-- name: "DEVICE | Ensure platform exists in NetBox"
-  netbox.netbox.netbox_platform:
-    netbox_url: "{{ netbox_discovery_url }}"
-    netbox_token: "{{ netbox_discovery_token }}"
-    validate_certs: "{{ netbox_discovery_validate_certs }}"
-    data:
-      name: "{{ netbox_discovery_device_defaults.platform | title }}"
-      slug: "{{ netbox_discovery_device_defaults.platform | lower }}"
-    state: present
-  delegate_to: localhost
-  register: platform_result
-
 - name: "DEVICE | Display device_type creation result"
   ansible.builtin.debug:
     msg: |
       Device Type: {{ discovered_device_type }}
       Status: {{ 'Created' if device_type_result.changed else 'Already exists' }}
       Manufacturer: {{ discovered_device.vendor | title }}
-  when: netbox_discovery_debug | bool
-
-- name: "DEVICE | Display platform creation result"
-  ansible.builtin.debug:
-    msg: |
-      Platform: {{ netbox_discovery_device_defaults.platform }}
-      Status: {{ 'Created' if platform_result.changed else 'Already exists' }}
-  when: netbox_discovery_debug | bool
-
-- name: "DEVICE | Build custom_fields dict from netbox_discovery_custom_fields"
-  ansible.builtin.set_fact:
-    device_custom_fields: >-
-      {{ netbox_discovery_custom_fields
-         | selectattr('value', 'defined')
-         | items2dict(key_name='name', value_name='value') }}
-  when:
-    - netbox_discovery_custom_fields is defined
-    - netbox_discovery_custom_fields | selectattr('value', 'defined') | list | length > 0
-
-- name: "DEVICE | Display custom fields (debug)"
-  ansible.builtin.debug:
-    msg: "Custom fields to be set: {{ device_custom_fields | default({}) }}"
   when: netbox_discovery_debug | bool
 
 - name: "DEVICE | Create or update NetBox device"
@@ -83,13 +49,13 @@
       device_role: "{{ netbox_discovery_device_defaults.device_role }}"
       platform: "{{ netbox_discovery_device_defaults.platform }}"
       serial: "{{ discovered_device.serial_number }}"
-      custom_fields: "{{ device_custom_fields }}"
       comments: |
         {{ netbox_discovery_device_defaults.comments_template
            | replace('{{ discovery_start_time }}', discovery_start_time)
            | replace('{{ napalm_hostname }}', discovered_device.hostname)
            | replace('{{ napalm_model }}', discovered_device.model)
-           | replace('{{ napalm_os_version }}', discovered_device.os_version) }}
+           | replace('{{ napalm_os_version }}', discovered_device.os_version)
+           | replace('{{ napalm_uptime }}', discovered_device.uptime | string) }}
     state: present
   delegate_to: localhost
   register: device_creation_result
