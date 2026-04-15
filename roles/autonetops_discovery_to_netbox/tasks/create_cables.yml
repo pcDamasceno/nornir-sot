@@ -152,7 +152,7 @@
     - remote_device_name in existing_remote_devices or netbox_discovery_lldp_create_missing_devices | bool
   delegate_to: localhost
   register: cable_creation_results
-  ignore_errors: true
+  ignore_errors: yes
   tags: [cables]
 
 - name: "CABLES | Process cable creation results"

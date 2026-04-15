@@ -33,14 +33,6 @@
       errors: []
   tags: [collect]
 
-- name: "INIT | Initialize cable creation variables"
-  ansible.builtin.set_fact:
-    created_cables: []
-    cable_creation_errors: []
-    skipped_cables: []
-    existing_remote_devices: []
-  tags: [collect]
-
 - name: "INIT | Display initialization summary"
   ansible.builtin.debug:
     msg: |

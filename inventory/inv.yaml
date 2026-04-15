@@ -8,8 +8,6 @@ all:
           ansible_host: 172.20.20.12
         r3:
           ansible_host: 172.20.20.13
-    eos:
-      hosts:
         r4:
           ansible_host: 172.20.20.14
 

@@ -23,11 +23,6 @@
   when: netbox_discovery_create_site | bool
   tags: [create, site, discovery]
 
-- name: "DISCOVERY | Create or update NetBox Custom Fields"
-  include_tasks: nb_create_custom_fields.yml
-  when: netbox_discovery_create_custom_fields | bool
-  tags: [create, discovery]
-
 - name: "DISCOVERY | Create or update NetBox device"
   include_tasks: create_device.yml
   when: netbox_discovery_create_devices | bool
@@ -52,9 +47,9 @@
     - discovered_lldp_neighbors | length > 0
   tags: ['create', cables, discovery]
 
-- name: "DISCOVERY | Generate discovery report"
-  include_tasks: generate_report.yml
-  tags: [report, cables, discovery]
+    #- name: "DISCOVERY | Generate discovery report"
+    #include_tasks: generate_report.yml
+    #tags: [report, cables, discovery]
 
 - name: "DISCOVERY | Cleanup and finalize"
   include_tasks: cleanup.yml
