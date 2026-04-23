@@ -1,0 +1,44 @@
+---
+ios:
+  platform: ios
+  connection_options:
+    napalm:
+      platform: ios
+      extras:
+        optional_args:
+          transport: paramiko
+    scrapli:
+      platform: cisco_iosxe
+      extras:
+        auth_strict_key: false
+        transport: paramiko
+
+eos:
+  platform: eos
+  connection_options:
+    napalm:
+      platform: eos
+    scrapli:
+      platform: arista_eos
+      extras:
+        auth_strict_key: false
+
+iosxr:
+  platform: iosxr
+  connection_options:
+    napalm:
+      platform: iosxr
+    scrapli:
+      platform: cisco_iosxr
+      extras:
+        auth_strict_key: false
+
+nxos:
+  platform: nxos
+  connection_options:
+    napalm:
+      platform: nxos_ssh
+    scrapli:
+      platform: cisco_nxos
+      extras:
+        auth_strict_key: false
