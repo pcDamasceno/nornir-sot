@@ -1,7 +1,7 @@
 ---
 # NetBox Connection
-netbox_url: "http://netbox.example.com:8000/"
-netbox_token: "changeme"
+netbox_url: "http://netbox.example.com:8000"
+netbox_token: "ea088a243f1e708505767b282d8329c68571207f"
 netbox_validate_certs: false
 
 # Discovery Settings
