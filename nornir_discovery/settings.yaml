@@ -1,0 +1,78 @@
+---
+# NetBox Connection
+netbox_url: "http://xtt3216.xeops.deutsche-boerse.de:8000/"
+netbox_token: "changeme"
+netbox_validate_certs: false
+
+# Discovery Settings
+site_name: "prod"
+tenant: "DB_NET"
+device_role: "Unknown"
+debug: true
+
+# NAPALM getters to collect
+napalm_getters:
+  - "facts"
+  - "interfaces"
+  - "interfaces_ip"
+  - "lldp_neighbors"
+  - "lldp_neighbors_detail"
+
+# LLDP / Cable Settings
+lldp_enabled: true
+lldp_create_missing_devices: false
+
+# Interface Filtering
+interface_filters:
+  exclude_patterns:
+    - "^Null.*"
+    - "^Embedded.*"
+    - "^unrouted.*"
+    - "^Async.*"
+  include_patterns: []
+  exclude_disabled: true
+
+# Device Type Mapping
+device_type_mapping:
+  cisco:
+    default: "cisco-generic"
+    patterns:
+      - regex: ".*iol.*"
+        type: "cisco_iol"
+      - regex: ".*nx-osv.*"
+        type: "nx-osv"
+      - regex: ".*nxos.*"
+        type: "nx-os"
+      - regex: ".*Nexus.*"
+        type: "nx-os"
+      - regex: ".*7200.*"
+        type: "cisco-7200"
+      - regex: ".*3750.*"
+        type: "cisco-3750"
+      - regex: ".*ASR.*"
+        type: "cisco-asr"
+      - regex: ".*ISR.*"
+        type: "cisco-isr"
+  arista:
+    default: "arista-generic"
+    patterns:
+      - regex: ".*cEOS.*"
+        type: "ceos"
+      - regex: ".*7050.*"
+        type: "arista-7050"
+  juniper:
+    default: "juniper-generic"
+    patterns:
+      - regex: ".*vMX.*"
+        type: "juniper-vmx"
+      - regex: ".*EX.*"
+        type: "juniper-ex"
+
+# Cable defaults
+cable_defaults:
+  status: "connected"
+  type: "cat6"
+
+# Retry settings
+max_retries: 2
+retry_delay: 5
