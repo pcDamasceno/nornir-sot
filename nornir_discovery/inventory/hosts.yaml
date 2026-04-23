@@ -1,8 +1,8 @@
 ---
-r1:
-  hostname: 172.20.20.11
+3550t4:
+  hostname: 10.80.255.132
   groups:
-    - ios
+    - nxos
 
 r2:
   hostname: 172.20.20.12
