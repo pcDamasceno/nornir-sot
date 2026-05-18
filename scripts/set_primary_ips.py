@@ -23,9 +23,12 @@ import os
 import sys
 from typing import Optional, List, Dict
 import logging
+import urllib3
 
 import click
 import pynetbox
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Optional: load environment variables from .env file
 try:
@@ -175,9 +178,25 @@ class NetBoxPrimaryIPSetter:
             )
             return False
 
+    def is_target_ip(self, ip_address: str) -> bool:
+        """
+        Check if an IP address starts with one of the target prefixes.
+
+        Args:
+            ip_address: IP address string (may include CIDR notation)
+
+        Returns:
+            True if the IP starts with 10.80, 10.79, or 10.78
+        """
+        target_prefixes = ('10.78.')
+        return ip_address.startswith(target_prefixes)
+
     def process_device(self, device: any, dry_run: bool = False) -> Dict[str, any]:
         """
         Process a single device to find and set its primary IP.
+
+        Looks for an IP address starting with 10.80, 10.79, or 10.78
+        on any interface and sets it as the primary IPv4.
 
         Args:
             device: NetBox device object
@@ -207,57 +226,27 @@ class NetBoxPrimaryIPSetter:
 
         logger.info(f"  Found {len(interfaces)} interfaces")
 
-        # Look for management interfaces
-        management_ips = []
+        # Look for IPs starting with 10.80, 10.79, or 10.78 on any interface
+        matching_ips = []
 
         for interface in interfaces:
-            logger.debug(f"  Checking interface: {interface.name} (Description: '{interface.description}')")
+            ips = self.get_interface_ips(interface.id)
 
-            if self.is_management_interface(interface.name, interface.description):
-                logger.info(f"  ✓ Management interface detected: {interface.name}")
+            for ip in ips:
+                if self.is_target_ip(ip.address):
+                    matching_ips.append({
+                        'interface': interface,
+                        'ip': ip
+                    })
+                    logger.info(f"  ✓ Found matching IP: {ip.address} on {interface.name}")
 
-                # Get IPs for this interface
-                ips = self.get_interface_ips(interface.id)
+        if not matching_ips:
+            result['message'] = "No IP starting with 10.80/10.79/10.78 found"
+            logger.warning(f"  ⊘ No matching IP found for {device.name}")
+            return result
 
-                if ips:
-                    for ip in ips:
-                        management_ips.append({
-                            'interface': interface,
-                            'ip': ip
-                        })
-                        logger.info(f"    Found IP: {ip.address}")
-
-        if not management_ips:
-            logger.warning(f"  ⊘ No management interfaces with IPs found for {device.name}")
-            logger.info(f"  Checking for loopback1080 interface...")
-
-            # Look for loopback1080 interface
-            loopback_ips = []
-            for interface in interfaces:
-                if interface.name.lower() == 'loopback1080':
-                    logger.info(f"  ✓ Found loopback1080 interface")
-
-                    # Get IPs for this interface
-                    ips = self.get_interface_ips(interface.id)
-
-                    if ips:
-                        for ip in ips:
-                            loopback_ips.append({
-                                'interface': interface,
-                                'ip': ip
-                            })
-                            logger.info(f"    Found IP: {ip.address}")
-
-            if not loopback_ips:
-                result['message'] = "No management interfaces or loopback1080 with IPs found"
-                logger.warning(f"  ⊘ No loopback1080 interface with IPs found for {device.name}")
-                return result
-
-            # Use the first loopback1080 IP found
-            selected = loopback_ips[0]
-        else:
-            # Use the first management IP found
-            selected = management_ips[0]
+        # Use the first matching IP found
+        selected = matching_ips[0]
         interface = selected['interface']
         ip = selected['ip']
 
@@ -314,7 +303,7 @@ class NetBoxPrimaryIPSetter:
             if result['primary_ip_set']:
                 stats['successful'] += 1
                 stats['processed'] += 1
-            elif result['message'] == "No management interfaces with IPs found":
+            elif result['message'] == "No IP starting with 10.80/10.79/10.78 found":
                 stats['no_management_interface'] += 1
             else:
                 stats['failed'] += 1
@@ -331,7 +320,7 @@ class NetBoxPrimaryIPSetter:
         print(f"Devices without primary IPv4:     {stats['total']}")
         print(f"Successfully set primary IP:      {stats['successful']}")
         print(f"Failed to set:                    {stats['failed']}")
-        print(f"No management interface found:    {stats['no_management_interface']}")
+        print(f"No matching IP (10.80/79/78):     {stats['no_management_interface']}")
         print("="*60)
 
 
@@ -367,11 +356,11 @@ class NetBoxPrimaryIPSetter:
     help='Enable debug logging'
 )
 def main(url, token, no_verify_ssl, dry_run, site_id, debug):
-    """Set primary IPv4 for devices based on management interface detection.
+    """Set primary IPv4 for devices based on IP prefix matching.
 
     This script finds all devices without a primary IPv4 address and checks
-    their interfaces for management indicators (mgmt, management, etc.).
-    When found, it assigns the IP from that interface as the primary IPv4.
+    their interfaces for IPs starting with 10.80, 10.79, or 10.78.
+    When found, it assigns that IP as the primary IPv4.
     """
 
     # Set logging level

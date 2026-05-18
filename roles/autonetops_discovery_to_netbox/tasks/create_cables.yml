@@ -35,7 +35,8 @@
           "devices",
           api_endpoint=netbox_discovery_url,
           api_filter="name=" ~ item.remote_hostname,
-          token=netbox_discovery_token
+          token=netbox_discovery_token,
+          validate_certs=netbox_discovery_validate_certs
         )
       }}
   loop: "{{ discovered_lldp_neighbors }}"
