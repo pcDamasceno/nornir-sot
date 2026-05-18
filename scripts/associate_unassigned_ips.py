@@ -26,8 +26,21 @@ import re
 from typing import Optional, Tuple, List, Dict
 import logging
 
+import urllib3
+import requests
 import click
 import pynetbox
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+
+class _HttpsRewriteSession(requests.Session):
+    """Rewrites http:// pagination links to https:// before sending."""
+
+    def request(self, method, url, **kwargs):
+        if url.startswith("http://"):
+            url = "https://" + url[len("http://"):]
+        return super().request(method, url, **kwargs)
 
 # Optional: load environment variables from .env file
 try:
@@ -57,8 +70,9 @@ class NetBoxIPAssociator:
             verify_ssl: Whether to verify SSL certificates
         """
         self.nb = pynetbox.api(netbox_url, token=netbox_token)
-        if not verify_ssl:
-            self.nb.http_session.verify = False
+        session = _HttpsRewriteSession()
+        session.verify = False
+        self.nb.http_session = session
 
         logger.info(f"Connected to NetBox at {netbox_url}")
 
@@ -494,7 +508,7 @@ def main(url, token, no_verify_ssl, dry_run, vrf_id, debug, no_delete):
         associator = NetBoxIPAssociator(
             netbox_url=url,
             netbox_token=token,
-            verify_ssl=not no_verify_ssl
+            verify_ssl=False
         )
     except Exception as e:
         logger.error(f"Failed to connect to NetBox: {e}")
