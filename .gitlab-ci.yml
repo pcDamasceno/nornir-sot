@@ -85,6 +85,12 @@ default:
     # uv.lock is not committed, so dependencies resolve from pyproject.toml
     # on every run. Commit the lock file if you need reproducible CI builds.
     - uv sync --quiet
+    # discovery.py only creates RAW_DATA_PATH once a device has been
+    # collected, so a run that dies before that (bad credentials,
+    # unreachable device) leaves nothing to upload and the artifact step
+    # fails with "no matching files". Create it up front and tee the run
+    # log into it, so a failed job still ships the reason it failed.
+    - mkdir -p "$RAW_DATA_PATH"
   cache:
     key: uv-cache
     paths:
@@ -130,6 +136,8 @@ import:new-device:
   script:
     - cd nornir_discovery
     - |
+      # pipefail: without it `tee` returns 0 and a failed import goes green.
+      set -o pipefail
       uv run python discovery.py \
         --device-name "$DEVICE_NAME" \
         --device-ip "$DEVICE_IP" \
@@ -137,7 +145,7 @@ import:new-device:
         ${SITE_NAME:+--site-name "$SITE_NAME"} \
         ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} \
         ${COLLECTOR:+--collector "$COLLECTOR"} \
-        --save-raw
+        --save-raw 2>&1 | tee "$RAW_DATA_PATH/discovery.log"
   artifacts:
     when: always
     expire_in: 1 week
@@ -159,7 +167,14 @@ import:all-devices:
     COLLECTOR: "$[[ inputs.collector ]]"
   script:
     - cd nornir_discovery
-    - uv run python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
+    - |
+      # pipefail: without it `tee` returns 0 and a failed import goes green.
+      set -o pipefail
+      uv run python discovery.py \
+        ${SITE_NAME:+--site-name "$SITE_NAME"} \
+        ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} \
+        ${COLLECTOR:+--collector "$COLLECTOR"} \
+        --save-raw 2>&1 | tee "$RAW_DATA_PATH/discovery.log"
   artifacts:
     when: always
     expire_in: 1 week
