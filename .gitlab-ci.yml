@@ -9,6 +9,7 @@
 #      DEVICE_IP         management IP / hostname            (required)
 #      DEVICE_PLATFORM   ios | eos | iosxr | nxos            (default: ios)
 #      SITE_NAME         override the site from settings.yaml (optional)
+#      DEVICE_ROLE       NetBox role for the device(s)        (optional)
 #      COLLECTOR         napalm | scrapli                     (optional)
 #
 #    Example API trigger:
@@ -18,6 +19,8 @@
 #        -F "variables[DEVICE_NAME]=r9" \
 #        -F "variables[DEVICE_IP]=172.20.20.19" \
 #        -F "variables[DEVICE_PLATFORM]=ios" \
+#        -F "variables[SITE_NAME]=lab" \
+#        -F "variables[DEVICE_ROLE]=core-router" \
 #        "https://gitlab.example.com/api/v4/projects/<id>/trigger/pipeline"
 #
 # 2. Import the FULL static inventory (inventory/hosts.yaml) — manual job
@@ -53,6 +56,7 @@ variables:
   DEVICE_IP: ""
   DEVICE_PLATFORM: "ios"
   SITE_NAME: ""
+  DEVICE_ROLE: ""
   COLLECTOR: ""
   # Discovery reports/raw data land here and are kept as artifacts
   RAW_DATA_PATH: "$CI_PROJECT_DIR/discovery_output"
@@ -90,6 +94,7 @@ import:new-device:
         --device-ip "$DEVICE_IP" \
         --device-platform "$DEVICE_PLATFORM" \
         ${SITE_NAME:+--site-name "$SITE_NAME"} \
+        ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} \
         ${COLLECTOR:+--collector "$COLLECTOR"} \
         --save-raw
   artifacts:
@@ -109,7 +114,7 @@ import:all-devices:
       allow_failure: true
   script:
     - cd nornir_discovery
-    - python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
+    - python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
   artifacts:
     when: always
     expire_in: 1 week

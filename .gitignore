@@ -5,3 +5,5 @@ ADMIN_*.md
 vault_*.yaml
 *.log
 *.pyc
+__pycache__/
+*.egg-info/
