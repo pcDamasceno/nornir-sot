@@ -7,3 +7,5 @@ vault_*.yaml
 *.pyc
 __pycache__/
 *.egg-info/
+.venv/
+uv.lock

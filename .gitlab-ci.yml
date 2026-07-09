@@ -81,15 +81,17 @@ stages:
 default:
   image: python:3.12-slim
   before_script:
-    - pip install --quiet --upgrade pip setuptools wheel
-    - pip install --quiet -r nornir_discovery/requirements.txt
+    - pip install --quiet --upgrade pip uv
+    # uv.lock is not committed, so dependencies resolve from pyproject.toml
+    # on every run. Commit the lock file if you need reproducible CI builds.
+    - uv sync --quiet
   cache:
-    key: pip-cache
+    key: uv-cache
     paths:
-      - .cache/pip
+      - .cache/uv
 
 variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
   # Discovery reports/raw data land here and are kept as artifacts
   RAW_DATA_PATH: "$CI_PROJECT_DIR/discovery_output"
 
@@ -109,9 +111,9 @@ lint:
       when: never
     - when: on_success
   script:
-    - python -m compileall -q nornir_discovery
-    - python -c "import yaml, glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('nornir_discovery/**/*.yaml', recursive=True) + ['.gitlab-ci.yml']]"
-    - cd nornir_discovery && python discovery.py --help
+    - uv run python -m compileall -q nornir_discovery
+    - uv run python -c "import yaml, glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('nornir_discovery/**/*.yaml', recursive=True) + ['.gitlab-ci.yml']]"
+    - cd nornir_discovery && uv run python discovery.py --help
 
 # ── Import a single new device (triggered with device_* inputs) ──────
 import:new-device:
@@ -128,7 +130,7 @@ import:new-device:
   script:
     - cd nornir_discovery
     - |
-      python discovery.py \
+      uv run python discovery.py \
         --device-name "$DEVICE_NAME" \
         --device-ip "$DEVICE_IP" \
         --device-platform "$DEVICE_PLATFORM" \
@@ -157,7 +159,7 @@ import:all-devices:
     COLLECTOR: "$[[ inputs.collector ]]"
   script:
     - cd nornir_discovery
-    - python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
+    - uv run python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
   artifacts:
     when: always
     expire_in: 1 week
