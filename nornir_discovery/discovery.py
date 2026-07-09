@@ -14,15 +14,26 @@ Usage:
     python discovery.py --settings settings.yaml --config config.yaml
     python discovery.py --site-name prod --debug
     python discovery.py --hosts r1 r2 --collector scrapli
+
+    # Import a single new device without editing the inventory files:
+    python discovery.py --device-name r9 --device-ip 172.20.20.19 --device-platform ios
+
+Environment overrides (take precedence over settings.yaml, useful for CI):
+    NETBOX_URL, NETBOX_TOKEN, NETBOX_VALIDATE_CERTS,
+    SITE_NAME, TENANT, DEVICE_ROLE, RAW_DATA_PATH,
+    LLDP_ENABLED, SAVE_RAW_DATA, DEBUG,
+    DEVICE_USERNAME, DEVICE_PASSWORD  (login credentials for the devices)
 """
 
 import argparse
 import logging
+import os
 import sys
 from datetime import datetime, timezone
 
 import yaml
 from nornir import InitNornir
+from nornir.core.inventory import Host, ParentGroups
 from nornir.core.task import Result, Task
 
 from netbox_client import NetboxClient
@@ -37,9 +48,68 @@ logger = logging.getLogger("discovery")
 
 # ── Settings ─────────────────────────────────────────────────────────
 
+# Environment variable → settings key (string values)
+ENV_SETTINGS = {
+    "NETBOX_URL": "netbox_url",
+    "NETBOX_TOKEN": "netbox_token",
+    "SITE_NAME": "site_name",
+    "TENANT": "tenant",
+    "DEVICE_ROLE": "device_role",
+    "RAW_DATA_PATH": "raw_data_path",
+}
+
+# Environment variable → settings key (boolean values)
+ENV_BOOL_SETTINGS = {
+    "NETBOX_VALIDATE_CERTS": "netbox_validate_certs",
+    "LLDP_ENABLED": "lldp_enabled",
+    "SAVE_RAW_DATA": "save_raw_data",
+    "DEBUG": "debug",
+}
+
+
+def _env_bool(value: str) -> bool:
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
 def load_settings(path: str = "settings.yaml") -> dict:
+    """Load settings.yaml, then apply environment variable overrides."""
     with open(path) as f:
-        return yaml.safe_load(f)
+        settings = yaml.safe_load(f) or {}
+
+    for env_var, key in ENV_SETTINGS.items():
+        if os.environ.get(env_var):
+            settings[key] = os.environ[env_var]
+
+    for env_var, key in ENV_BOOL_SETTINGS.items():
+        if os.environ.get(env_var):
+            settings[key] = _env_bool(os.environ[env_var])
+
+    return settings
+
+
+# ── Ad-hoc device injection ──────────────────────────────────────────
+
+def add_ad_hoc_device(nr, name: str, ip: str, platform_group: str) -> None:
+    """
+    Add a device to the Nornir inventory at runtime, without touching
+    inventory/hosts.yaml. The device inherits connection options and
+    credentials from the given platform group (ios/eos/iosxr/nxos) and
+    the inventory defaults.
+    """
+    inv = nr.inventory
+    if platform_group not in inv.groups:
+        available = ", ".join(sorted(inv.groups.keys()))
+        raise ValueError(
+            f"Unknown platform group '{platform_group}' (available: {available})"
+        )
+
+    inv.hosts[name] = Host(
+        name=name,
+        hostname=ip,
+        groups=ParentGroups([inv.groups[platform_group]]),
+        defaults=inv.defaults,
+    )
+    logger.info(f"Added ad-hoc device '{name}' ({ip}, group={platform_group})")
 
 
 # ── Per-host discovery task (runs inside Nornir) ─────────────────────
@@ -143,11 +213,22 @@ def main():
     parser.add_argument(
         "--collector",
         choices=["napalm", "scrapli"],
-        default="napalm",
-        help="Collection backend (default: napalm)",
+        default=None,
+        help="Collection backend (default: settings.yaml value, or napalm)",
     )
     parser.add_argument("--save-raw", action="store_true", help="Save raw data to disk")
+
+    # Ad-hoc device: import a single new device without editing hosts.yaml
+    parser.add_argument("--device-name", help="Name of a new device to import ad-hoc")
+    parser.add_argument("--device-ip", help="Management IP/hostname of the ad-hoc device")
+    parser.add_argument(
+        "--device-platform",
+        help="Inventory platform group for the ad-hoc device (e.g. ios, eos, iosxr, nxos)",
+    )
     args = parser.parse_args()
+
+    if args.device_name and not (args.device_ip and args.device_platform):
+        parser.error("--device-name requires --device-ip and --device-platform")
 
     # ── Logging ──────────────────────────────────────────────────────
     log_level = logging.DEBUG if args.debug else logging.INFO
@@ -165,11 +246,24 @@ def main():
         settings["debug"] = True
     if args.save_raw:
         settings["save_raw_data"] = True
-    settings["collector"] = args.collector
+    if args.collector:
+        settings["collector"] = args.collector
+    settings.setdefault("collector", "napalm")
 
     # ── Initialize Nornir ────────────────────────────────────────────
     nr = InitNornir(config_file=args.config)
-    if args.hosts:
+
+    # Device credentials from environment (override inventory defaults)
+    if os.environ.get("DEVICE_USERNAME"):
+        nr.inventory.defaults.username = os.environ["DEVICE_USERNAME"]
+    if os.environ.get("DEVICE_PASSWORD"):
+        nr.inventory.defaults.password = os.environ["DEVICE_PASSWORD"]
+
+    # Ad-hoc device: inject it and limit the run to just that device
+    if args.device_name:
+        add_ad_hoc_device(nr, args.device_name, args.device_ip, args.device_platform)
+        nr = nr.filter(filter_func=lambda h: h.name == args.device_name)
+    elif args.hosts:
         nr = nr.filter(filter_func=lambda h: h.name in args.hosts)
 
     # ── 1. Validate (validate.yml) ───────────────────────────────────

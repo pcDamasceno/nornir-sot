@@ -1,0 +1,117 @@
+---
+# GitLab CI for the Nornir → NetBox import (nornir_discovery/).
+#
+# Two ways to use it:
+#
+# 1. Import a NEW DEVICE on demand — run a pipeline (web UI "Run pipeline",
+#    trigger token, or API) and set these variables:
+#      DEVICE_NAME       name of the device to import        (required)
+#      DEVICE_IP         management IP / hostname            (required)
+#      DEVICE_PLATFORM   ios | eos | iosxr | nxos            (default: ios)
+#      SITE_NAME         override the site from settings.yaml (optional)
+#      COLLECTOR         napalm | scrapli                     (optional)
+#
+#    Example API trigger:
+#      curl -X POST \
+#        -F "token=$TRIGGER_TOKEN" \
+#        -F "ref=main" \
+#        -F "variables[DEVICE_NAME]=r9" \
+#        -F "variables[DEVICE_IP]=172.20.20.19" \
+#        -F "variables[DEVICE_PLATFORM]=ios" \
+#        "https://gitlab.example.com/api/v4/projects/<id>/trigger/pipeline"
+#
+# 2. Import the FULL static inventory (inventory/hosts.yaml) — manual job
+#    on regular pipelines.
+#
+# Required CI/CD variables (Settings → CI/CD → Variables, masked):
+#   NETBOX_URL        NetBox base URL
+#   NETBOX_TOKEN      NetBox API token
+#   DEVICE_USERNAME   SSH username for the network devices
+#   DEVICE_PASSWORD   SSH password for the network devices
+#
+# NOTE: the runner needs network reachability to both NetBox and the
+# devices' management IPs.
+
+stages:
+  - lint
+  - import
+
+default:
+  image: python:3.12-slim
+  before_script:
+    - pip install --quiet --upgrade pip setuptools wheel
+    - pip install --quiet -r nornir_discovery/requirements.txt
+  cache:
+    key: pip-cache
+    paths:
+      - .cache/pip
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  # Device-import parameters — set when triggering a pipeline
+  DEVICE_NAME: ""
+  DEVICE_IP: ""
+  DEVICE_PLATFORM: "ios"
+  SITE_NAME: ""
+  COLLECTOR: ""
+  # Discovery reports/raw data land here and are kept as artifacts
+  RAW_DATA_PATH: "$CI_PROJECT_DIR/discovery_output"
+
+workflow:
+  rules:
+    # On-demand device import (API trigger, web "Run pipeline", schedules)
+    - if: '$CI_PIPELINE_SOURCE =~ /^(api|trigger|web|pipeline|schedule)$/'
+    # Regular CI on pushes and merge requests
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ── Lint: sanity-check the code and YAML on every push/MR ────────────
+lint:
+  stage: lint
+  rules:
+    - if: '$DEVICE_NAME != ""'
+      when: never
+    - when: on_success
+  script:
+    - python -m compileall -q nornir_discovery
+    - python -c "import yaml, glob; [yaml.safe_load(open(f)) for f in glob.glob('nornir_discovery/**/*.yaml', recursive=True) + ['.gitlab-ci.yml']]"
+    - cd nornir_discovery && python discovery.py --help
+
+# ── Import a single new device (triggered with DEVICE_* variables) ───
+import:new-device:
+  stage: import
+  rules:
+    - if: '$DEVICE_NAME != "" && $DEVICE_IP != ""'
+  script:
+    - cd nornir_discovery
+    - |
+      python discovery.py \
+        --device-name "$DEVICE_NAME" \
+        --device-ip "$DEVICE_IP" \
+        --device-platform "$DEVICE_PLATFORM" \
+        ${SITE_NAME:+--site-name "$SITE_NAME"} \
+        ${COLLECTOR:+--collector "$COLLECTOR"} \
+        --save-raw
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - discovery_output/
+
+# ── Import the whole static inventory (manual) ───────────────────────
+import:all-devices:
+  stage: import
+  rules:
+    - if: '$DEVICE_NAME != ""'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+  script:
+    - cd nornir_discovery
+    - python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - discovery_output/
