@@ -4,9 +4,6 @@ ios:
   connection_options:
     napalm:
       platform: ios
-      extras:
-        optional_args:
-          transport: paramiko
     scrapli:
       platform: cisco_iosxe
       extras:

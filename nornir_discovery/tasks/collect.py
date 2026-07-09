@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from nornir.core.exceptions import NornirSubTaskError
 from nornir.core.task import Task
 from nornir_napalm.plugins.tasks import napalm_get
 
@@ -41,6 +42,18 @@ _TEXTFSM_PLATFORM_MAP = {
     "nxos_ssh": "cisco_nxos",
     "eos": "arista_eos",
 }
+
+
+def _unwrap(exc: Exception) -> Exception:
+    """
+    NornirSubTaskError stringifies to just "Subtask: napalm_get (failed)".
+    Dig out the driver exception it wraps, so failures are diagnosable.
+    """
+    if isinstance(exc, NornirSubTaskError):
+        for result in exc.result:
+            if result.exception:
+                return result.exception
+    return exc
 
 
 def _genie_platform(platform: str) -> str:
@@ -91,8 +104,11 @@ def collect_napalm(
             return napalm_data
 
         except Exception as e:
-            last_error = e
-            logger.warning(f"[{hostname}] NAPALM attempt {attempt} failed: {e}")
+            last_error = _unwrap(e)
+            logger.warning(
+                f"[{hostname}] NAPALM attempt {attempt} failed: "
+                f"{type(last_error).__name__}: {last_error}"
+            )
             if attempt < max_retries:
                 logger.info(f"[{hostname}] Retrying in {retry_delay}s...")
                 time.sleep(retry_delay)

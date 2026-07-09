@@ -300,11 +300,16 @@ def main():
     failed_hosts: list[str] = []
 
     for host_name, multi_result in results.items():
-        if multi_result.failed:
+        # multi_result.failed is any(subtask.failed), which trips on failures
+        # discover_device already handled: a NAPALM attempt that succeeded on
+        # retry, or the optional CDP command on platforms without CDP. Only the
+        # main task's result decides whether the host was actually discovered.
+        main_result = multi_result[0]
+        if main_result.failed:
             failed_hosts.append(host_name)
-            logger.error(f"[{host_name.upper()}] FAILED: {multi_result[0].result}")
+            logger.error(f"[{host_name.upper()}] FAILED: {main_result.result}")
             continue
-        host_data = multi_result[0].result
+        host_data = main_result.result
         if isinstance(host_data, dict) and "data" in host_data:
             host_results[host_name] = (host_data["data"], host_data["stats"])
 
