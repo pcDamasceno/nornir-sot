@@ -180,6 +180,8 @@ def extract_vendor_from_os(network_os: str) -> str:
         return "Arista"
     elif "junos" in os_lower:
         return "Juniper"
+    elif "srl" in os_lower:
+        return "Nokia"
     return "Unknown"
 
 

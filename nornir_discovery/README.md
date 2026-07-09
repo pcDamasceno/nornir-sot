@@ -1,22 +1,46 @@
 # Nornir Discovery → NetBox
 
 Nornir-based replacement for the `pb_to_netbox.yaml` Ansible playbook.
-Collects facts from network devices (NAPALM or Scrapli) and syncs
+Collects facts from network devices (NAPALM, Scrapli or Netmiko) and syncs
 sites, devices, interfaces, IPs and LLDP cables into NetBox.
 
 ## Quick start
 
-Dependencies are declared in the repo-root `pyproject.toml` and installed
-with [uv](https://docs.astral.sh/uv/). Run `discovery.py` from this
-directory — it resolves `config.yaml` and `inventory/` relative to the cwd.
+Dependencies are declared in the repo-root `pyproject.toml` and locked in
+`uv.lock`, installed with [uv](https://docs.astral.sh/uv/). Run `discovery.py`
+from this directory — it resolves `config.yaml` and `inventory/` relative to
+the cwd.
 
 ```bash
-uv sync                                       # from the repo root
+uv sync                                              # from the repo root
 cd nornir_discovery
-uv run python discovery.py                    # full inventory (inventory/hosts.yaml)
-uv run python discovery.py --hosts r2 r3      # subset of the inventory
+uv run python discovery.py                           # full inventory (inventory/hosts.yaml)
+uv run python discovery.py --hosts pe-emea-01        # subset of the inventory
 uv run python discovery.py --site-name lab --debug
 ```
+
+## Collectors
+
+| Backend   | Platforms             | Notes                                  |
+|-----------|-----------------------|----------------------------------------|
+| `napalm`  | ios, eos, iosxr, nxos | Default.                               |
+| `scrapli` | ios, eos, iosxr, nxos | Parses with Genie, falls back to TextFSM. |
+| `netmiko` | srlinux               | NAPALM ships no SR Linux driver.       |
+
+A group pins its backend with `data.collector` in `inventory/groups.yaml` — the
+`srlinux` group does, because nothing else can talk to it. Pinned groups ignore
+`--collector`, so one run discovers a mixed-vendor inventory.
+
+To support a new Netmiko platform, add a collector to the `_COLLECTORS` registry
+in `tasks/collect_netmiko.py` that returns the same dict shape as
+`collect_napalm()`, and a matching group in `inventory/groups.yaml`.
+
+### What this cannot reach
+
+Collection is SSH-only. The `intent-lab` containerlab topology also runs three
+FRR routers and an Alpine OOB bridge, and none of those images ship an `sshd` —
+there is no CLI to log into. Collecting them needs a different transport
+(`docker exec` + `vtysh`, or gNMI), not another Netmiko platform.
 
 ## Importing a single new device (no inventory edit needed)
 
@@ -24,7 +48,7 @@ uv run python discovery.py --site-name lab --debug
 uv run python discovery.py \
   --device-name r9 \
   --device-ip 172.20.20.19 \
-  --device-platform ios \      # ios | eos | iosxr | nxos (inventory/groups.yaml)
+  --device-platform ios \      # ios | eos | iosxr | nxos | srlinux (inventory/groups.yaml)
   --site-name lab \            # optional: NetBox site (default: settings.yaml)
   --device-role core-router    # optional: NetBox device role (default: settings.yaml)
 ```
@@ -53,6 +77,16 @@ to just that device.
 | `DEBUG`                 | `debug`                | `true`/`false`               |
 | `DEVICE_USERNAME`       | —                      | overrides inventory defaults |
 | `DEVICE_PASSWORD`       | —                      | overrides inventory defaults |
+
+`DEVICE_USERNAME` / `DEVICE_PASSWORD` replace `inventory/defaults.yaml`, not
+per-host credentials. A host that sets its own `username`/`password` keeps them,
+which is how one run covers devices that don't share a password.
+
+Settings without an environment override:
+
+- `lldp_exclude_management` (default `true`) — LLDP heard on a management port
+  comes from the shared OOB network, so it is not turned into a cable. Set it
+  `false` only if your management ports are genuinely cabled point-to-point.
 
 ## GitLab CI
 

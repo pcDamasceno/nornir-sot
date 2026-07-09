@@ -39,3 +39,16 @@ nxos:
       platform: cisco_nxos
       extras:
         auth_strict_key: false
+
+# NAPALM has no SR Linux driver and Scrapli has no parsers for it, so this
+# group pins itself to the netmiko collector via `data.collector`. That lets a
+# mixed inventory run in one pass without --collector.
+srlinux:
+  platform: srlinux
+  data:
+    collector: netmiko
+  connection_options:
+    netmiko:
+      platform: nokia_srl
+      extras:
+        fast_cli: false

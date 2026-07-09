@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from helpers import extract_interface_type
+from helpers import extract_interface_type, is_management_interface
 from netbox_client import NetboxClient
 from tasks.process import ProcessedData
 
@@ -176,11 +176,24 @@ def sync_to_netbox(
 
     logger.info(f"[{hostname}] Processing {len(data.lldp_neighbors)} LLDP neighbors for cables...")
     cable_defaults = settings.get("cable_defaults", {})
+    exclude_management = settings.get("lldp_exclude_management", True)
 
     for neighbor in data.lldp_neighbors:
         local_intf_name = neighbor.local_interface
         remote_hostname = neighbor.remote_hostname
         remote_port = neighbor.remote_interface
+
+        # Neighbours heard on a management port sit on the shared OOB network,
+        # so they are reachable, not cabled. Turning them into point-to-point
+        # cables invents links that don't exist.
+        if exclude_management and is_management_interface(local_intf_name):
+            if debug:
+                logger.debug(
+                    f"[{hostname}] Skipping cable on management interface "
+                    f"'{local_intf_name}' → {remote_hostname}:{remote_port}"
+                )
+            stats.cables_skipped += 1
+            continue
 
         # Get local interface
         local_nb_intf = created_interfaces.get(local_intf_name)
