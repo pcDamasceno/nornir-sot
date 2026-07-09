@@ -42,6 +42,7 @@ from nornir.core.task import Result, Task
 
 from netbox_client import NetboxClient
 from tasks.collect import collect_napalm, collect_scrapli, save_raw_data
+from tasks.collect_netmiko import collect_netmiko
 from tasks.netbox_sync import SyncStats, sync_to_netbox
 from tasks.process import ProcessedData, process_napalm_data
 from tasks.report import print_host_report, print_summary_report, save_report
@@ -127,13 +128,18 @@ def discover_device(task: Task, settings: dict, nb: NetboxClient) -> Result:
     hostname = host.name.upper()
     platform = host.platform or "unknown"
     start_time = datetime.now(timezone.utc).isoformat()
-    collector = settings.get("collector", "napalm")
+    # A group may pin the only backend that can talk to its platform (SR Linux
+    # has no NAPALM driver), so inventory wins over the run-wide default. That
+    # is what lets a mixed inventory be discovered in a single pass.
+    collector = host.get("collector") or settings.get("collector", "napalm")
     debug = settings.get("debug", False)
 
     # ── 1. Collect facts (collect_facts.yml) ─────────────────────────
     try:
         if collector == "scrapli":
             napalm_data = collect_scrapli(task, platform)
+        elif collector == "netmiko":
+            napalm_data = collect_netmiko(task, platform)
         else:
             napalm_data = collect_napalm(
                 task,
@@ -221,9 +227,10 @@ def main():
     parser.add_argument("--hosts", nargs="*", help="Limit to specific hosts")
     parser.add_argument(
         "--collector",
-        choices=["napalm", "scrapli"],
+        choices=["napalm", "scrapli", "netmiko"],
         default=None,
-        help="Collection backend (default: settings.yaml value, or napalm)",
+        help="Collection backend (default: settings.yaml value, or napalm). "
+        "Groups that pin one in the inventory (srlinux) ignore this.",
     )
     parser.add_argument("--save-raw", action="store_true", help="Save raw data to disk")
 

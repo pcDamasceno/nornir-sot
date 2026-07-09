@@ -21,6 +21,10 @@ napalm_getters:
 # LLDP / Cable Settings
 lldp_enabled: true
 lldp_create_missing_devices: false
+# LLDP heard on a management port comes from the shared OOB/management network
+# (in the lab, the containerlab mgmt bridge), not from a point-to-point link.
+# Set false only if your management ports really are directly cabled.
+lldp_exclude_management: true
 
 # Interface Filtering
 interface_filters:
@@ -67,6 +71,14 @@ device_type_mapping:
         type: "juniper-vmx"
       - regex: ".*EX.*"
         type: "juniper-ex"
+  nokia:
+    default: "nokia-generic"
+    patterns:
+      # 'show version' reports the chassis as e.g. "7220 IXR-D3L"
+      - regex: ".*IXR-D3L.*"
+        type: "7220-ixr-d3l"
+      - regex: ".*IXR.*"
+        type: "nokia-ixr"
 
 # Cable defaults
 cable_defaults:

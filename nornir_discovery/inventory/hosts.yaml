@@ -1,20 +1,27 @@
 ---
-3550t4:
-  hostname: 10.80.255.132
-  groups:
-    - nxos
+# containerlab topology `intent-lab`.
+#
+# Only these three nodes run a network OS with an SSH-reachable CLI. The
+# topology also has three FRR routers and an Alpine OOB bridge; none of them
+# ship an sshd, so no SSH-based collector can reach them.
+#
+# DEVICE_USERNAME / DEVICE_PASSWORD override the inventory *defaults* only.
+# A host that pins its own credentials — core-rr-01 below — keeps them, which
+# is what lets one run cover devices that don't share a password.
 
-r2:
+pe-emea-01:
+  hostname: 172.20.20.11
+  groups:
+    - ios
+
+pe-emea-02:
   hostname: 172.20.20.12
   groups:
-    - ios
+    - eos
 
-r3:
+core-rr-01:
   hostname: 172.20.20.13
+  username: admin
+  password: "NokiaSrl1!"   # SR Linux ships this as its default
   groups:
-    - ios
-
-r4:
-  hostname: 172.20.20.14
-  groups:
-    - ios
+    - srlinux

@@ -58,8 +58,8 @@ spec:
     device_platform:
       type: string
       default: "ios"
-      options: ["ios", "eos", "iosxr", "nxos"]
-      description: "Driver platform for the device."
+      options: ["ios", "eos", "iosxr", "nxos", "srlinux"]
+      description: "Driver platform for the device (inventory/groups.yaml)."
     site_name:
       type: string
       default: ""
@@ -71,8 +71,10 @@ spec:
     collector:
       type: string
       default: ""
-      options: ["", "napalm", "scrapli"]
-      description: "Collector backend. Empty uses the settings.yaml default."
+      options: ["", "napalm", "scrapli", "netmiko"]
+      description: >-
+        Collector backend. Empty uses the per-group default, falling back to
+        settings.yaml. Groups that pin a backend (srlinux → netmiko) ignore it.
 ---
 stages:
   - lint
@@ -82,9 +84,10 @@ default:
   image: python:3.12-slim
   before_script:
     - pip install --quiet --upgrade pip uv
-    # uv.lock is not committed, so dependencies resolve from pyproject.toml
-    # on every run. Commit the lock file if you need reproducible CI builds.
-    - uv sync --quiet
+    # --locked fails the job if uv.lock has drifted from pyproject.toml,
+    # rather than silently resolving a different dependency set than the
+    # one that was tested.
+    - uv sync --locked --quiet
     # discovery.py only creates RAW_DATA_PATH once a device has been
     # collected, so a run that dies before that (bad credentials,
     # unreachable device) leaves nothing to upload and the artifact step
