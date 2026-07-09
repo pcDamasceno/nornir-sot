@@ -6,17 +6,22 @@ sites, devices, interfaces, IPs and LLDP cables into NetBox.
 
 ## Quick start
 
+Dependencies are declared in the repo-root `pyproject.toml` and installed
+with [uv](https://docs.astral.sh/uv/). Run `discovery.py` from this
+directory — it resolves `config.yaml` and `inventory/` relative to the cwd.
+
 ```bash
-pip install -r requirements.txt
-python discovery.py                        # full inventory (inventory/hosts.yaml)
-python discovery.py --hosts r2 r3          # subset of the inventory
-python discovery.py --site-name lab --debug
+uv sync                                       # from the repo root
+cd nornir_discovery
+uv run python discovery.py                    # full inventory (inventory/hosts.yaml)
+uv run python discovery.py --hosts r2 r3      # subset of the inventory
+uv run python discovery.py --site-name lab --debug
 ```
 
 ## Importing a single new device (no inventory edit needed)
 
 ```bash
-python discovery.py \
+uv run python discovery.py \
   --device-name r9 \
   --device-ip 172.20.20.19 \
   --device-platform ios \      # ios | eos | iosxr | nxos (inventory/groups.yaml)

@@ -1,13 +1,13 @@
 ---
 # NetBox Connection
-netbox_url: "http://xtt3216.xeops.deutsche-boerse.de:8000"
-netbox_token: "ea088a243f1e708505767b282d8329c68571207f"
+netbox_url: "https://netbox.cloud.netboxapp.com"
+netbox_token: ""
 netbox_validate_certs: false
 
 # Discovery Settings
 site_name: "prod"
-tenant: "DB_NET"
-device_role: "Unknown"
+tenant: "AUTONETOPS_LABS"
+device_role: "unknown"
 debug: true
 
 # NAPALM getters to collect
