@@ -19,8 +19,12 @@ python discovery.py --site-name lab --debug
 python discovery.py \
   --device-name r9 \
   --device-ip 172.20.20.19 \
-  --device-platform ios        # ios | eos | iosxr | nxos (inventory/groups.yaml)
+  --device-platform ios \      # ios | eos | iosxr | nxos (inventory/groups.yaml)
+  --site-name lab \            # optional: NetBox site (default: settings.yaml)
+  --device-role core-router    # optional: NetBox device role (default: settings.yaml)
 ```
+
+Site and role are created in NetBox if they don't exist yet.
 
 The device is injected into the Nornir inventory at runtime, inherits
 connection options from the chosen platform group, and the run is limited
@@ -57,6 +61,8 @@ curl -X POST \
   -F "variables[DEVICE_NAME]=r9" \
   -F "variables[DEVICE_IP]=172.20.20.19" \
   -F "variables[DEVICE_PLATFORM]=ios" \
+  -F "variables[SITE_NAME]=lab" \
+  -F "variables[DEVICE_ROLE]=core-router" \
   "https://gitlab.example.com/api/v4/projects/<id>/trigger/pipeline"
 ```
 
