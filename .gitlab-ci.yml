@@ -1,27 +1,37 @@
----
 # GitLab CI for the Nornir → NetBox import (nornir_discovery/).
 #
 # Two ways to use it:
 #
 # 1. Import a NEW DEVICE on demand — run a pipeline (web UI "Run pipeline",
-#    trigger token, or API) and set these variables:
-#      DEVICE_NAME       name of the device to import        (required)
-#      DEVICE_IP         management IP / hostname            (required)
-#      DEVICE_PLATFORM   ios | eos | iosxr | nxos            (default: ios)
-#      SITE_NAME         override the site from settings.yaml (optional)
-#      DEVICE_ROLE       NetBox role for the device(s)        (optional)
-#      COLLECTOR         napalm | scrapli                     (optional)
+#    trigger token, or API) and set the inputs declared in `spec:` below.
 #
-#    Example API trigger:
+#    Example API trigger. TRIGGER_TOKEN must be a *pipeline trigger token*
+#    (Settings → CI/CD → Pipeline trigger tokens); a personal access token
+#    is rejected here with a bare 404.
+#
 #      curl -X POST \
 #        -F "token=$TRIGGER_TOKEN" \
 #        -F "ref=main" \
-#        -F "variables[DEVICE_NAME]=r9" \
-#        -F "variables[DEVICE_IP]=172.20.20.19" \
-#        -F "variables[DEVICE_PLATFORM]=ios" \
-#        -F "variables[SITE_NAME]=lab" \
-#        -F "variables[DEVICE_ROLE]=core-router" \
-#        "https://gitlab.example.com/api/v4/projects/<id>/trigger/pipeline"
+#        -F "inputs[device_name]=pe-emea-01" \
+#        -F "inputs[device_ip]=172.20.20.11" \
+#        -F "inputs[device_platform]=ios" \
+#        -F "inputs[site_name]=lab" \
+#        -F "inputs[device_role]=edge" \
+#        "https://gitlab.autonetops.com/api/v4/projects/6/trigger/pipeline"
+#
+#    With a personal access token, use the pipeline endpoint instead:
+#
+#      curl -X POST \
+#        -H "PRIVATE-TOKEN: $GITLAB_PAT" \
+#        -H "Content-Type: application/json" \
+#        -d '{"ref":"main","inputs":{"device_name":"pe-emea-01",
+#             "device_ip":"172.20.20.11","device_platform":"ios",
+#             "site_name":"lab","device_role":"edge"}}' \
+#        "https://gitlab.autonetops.com/api/v4/projects/6/pipeline"
+#
+#    Both need this `spec:` header present on the ref being triggered,
+#    otherwise the API rejects the call with:
+#      "Given inputs not defined in the `spec` section"
 #
 # 2. Import the FULL static inventory (inventory/hosts.yaml) — manual job
 #    on regular pipelines.
@@ -35,6 +45,35 @@
 # NOTE: the runner needs network reachability to both NetBox and the
 # devices' management IPs.
 
+spec:
+  inputs:
+    device_name:
+      type: string
+      default: ""
+      description: "Device to import. Leave empty for a regular lint pipeline."
+    device_ip:
+      type: string
+      default: ""
+      description: "Management IP / hostname. Required with device_name."
+    device_platform:
+      type: string
+      default: "ios"
+      options: ["ios", "eos", "iosxr", "nxos"]
+      description: "Driver platform for the device."
+    site_name:
+      type: string
+      default: ""
+      description: "Override the site from settings.yaml."
+    device_role:
+      type: string
+      default: ""
+      description: "NetBox role for the device(s)."
+    collector:
+      type: string
+      default: ""
+      options: ["", "napalm", "scrapli"]
+      description: "Collector backend. Empty uses the settings.yaml default."
+---
 stages:
   - lint
   - import
@@ -51,13 +90,6 @@ default:
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  # Device-import parameters — set when triggering a pipeline
-  DEVICE_NAME: ""
-  DEVICE_IP: ""
-  DEVICE_PLATFORM: "ios"
-  SITE_NAME: ""
-  DEVICE_ROLE: ""
-  COLLECTOR: ""
   # Discovery reports/raw data land here and are kept as artifacts
   RAW_DATA_PATH: "$CI_PROJECT_DIR/discovery_output"
 
@@ -73,19 +105,26 @@ workflow:
 lint:
   stage: lint
   rules:
-    - if: '$DEVICE_NAME != ""'
+    - if: '"$[[ inputs.device_name ]]" != ""'
       when: never
     - when: on_success
   script:
     - python -m compileall -q nornir_discovery
-    - python -c "import yaml, glob; [yaml.safe_load(open(f)) for f in glob.glob('nornir_discovery/**/*.yaml', recursive=True) + ['.gitlab-ci.yml']]"
+    - python -c "import yaml, glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('nornir_discovery/**/*.yaml', recursive=True) + ['.gitlab-ci.yml']]"
     - cd nornir_discovery && python discovery.py --help
 
-# ── Import a single new device (triggered with DEVICE_* variables) ───
+# ── Import a single new device (triggered with device_* inputs) ──────
 import:new-device:
   stage: import
   rules:
-    - if: '$DEVICE_NAME != "" && $DEVICE_IP != ""'
+    - if: '"$[[ inputs.device_name ]]" != "" && "$[[ inputs.device_ip ]]" != ""'
+  variables:
+    DEVICE_NAME: "$[[ inputs.device_name ]]"
+    DEVICE_IP: "$[[ inputs.device_ip ]]"
+    DEVICE_PLATFORM: "$[[ inputs.device_platform ]]"
+    SITE_NAME: "$[[ inputs.site_name ]]"
+    DEVICE_ROLE: "$[[ inputs.device_role ]]"
+    COLLECTOR: "$[[ inputs.collector ]]"
   script:
     - cd nornir_discovery
     - |
@@ -107,11 +146,15 @@ import:new-device:
 import:all-devices:
   stage: import
   rules:
-    - if: '$DEVICE_NAME != ""'
+    - if: '"$[[ inputs.device_name ]]" != ""'
       when: never
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
       allow_failure: true
+  variables:
+    SITE_NAME: "$[[ inputs.site_name ]]"
+    DEVICE_ROLE: "$[[ inputs.device_role ]]"
+    COLLECTOR: "$[[ inputs.collector ]]"
   script:
     - cd nornir_discovery
     - python discovery.py ${SITE_NAME:+--site-name "$SITE_NAME"} ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} ${COLLECTOR:+--collector "$COLLECTOR"} --save-raw
