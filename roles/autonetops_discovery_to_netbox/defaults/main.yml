@@ -32,7 +32,7 @@ netbox_discovery_site_defaults:
 # Device Configuration
 netbox_discovery_device_defaults:
   status: "active"
-  device_role: "Unknown"
+  device_role: "unknown"
   platform: "{{ ansible_network_os | split('.') | last | upper }}"
   comments_template: |
     Auto-discovered on {{ discovery_start_time }}

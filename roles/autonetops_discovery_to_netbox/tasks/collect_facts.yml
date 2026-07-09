@@ -16,7 +16,6 @@
     filter: "{{ netbox_discovery_napalm_facts }}"
     timeout: 60
     optional_args:
-      transport: paramiko
       read_timeout_override: 90
       global_delay_factor: 4
   register: napalm_raw_facts
