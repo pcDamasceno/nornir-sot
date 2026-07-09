@@ -4,4 +4,4 @@ inv.yaml
 ADMIN_*.md
 vault_*.yaml
 *.log
-*.pyc
+*.pyc*.egg-info/

@@ -18,6 +18,10 @@ Usage:
     # Import a single new device without editing the inventory files:
     python discovery.py --device-name r9 --device-ip 172.20.20.19 --device-platform ios
 
+    # Place the device in a specific site and role:
+    python discovery.py --device-name r9 --device-ip 172.20.20.19 \
+        --device-platform ios --site-name lab --device-role core-router
+
 Environment overrides (take precedence over settings.yaml, useful for CI):
     NETBOX_URL, NETBOX_TOKEN, NETBOX_VALIDATE_CERTS,
     SITE_NAME, TENANT, DEVICE_ROLE, RAW_DATA_PATH,
@@ -208,6 +212,11 @@ def main():
     parser.add_argument("--config", default="config.yaml", help="Nornir config file")
     parser.add_argument("--settings", default="settings.yaml", help="Discovery settings file")
     parser.add_argument("--site-name", help="Override site name")
+    parser.add_argument(
+        "--device-role",
+        help="Override the NetBox device role assigned to discovered devices "
+        "(created in NetBox if it doesn't exist)",
+    )
     parser.add_argument("--debug", action="store_true", help="Enable debug logging")
     parser.add_argument("--hosts", nargs="*", help="Limit to specific hosts")
     parser.add_argument(
@@ -242,6 +251,8 @@ def main():
     settings = load_settings(args.settings)
     if args.site_name:
         settings["site_name"] = args.site_name
+    if args.device_role:
+        settings["device_role"] = args.device_role
     if args.debug:
         settings["debug"] = True
     if args.save_raw:

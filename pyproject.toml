@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-to-nb"
+version = "0.1.0"
+description = "Network discovery to NetBox — Ansible playbooks and a Nornir-based import (nornir_discovery/)"
+readme = "nornir_discovery/README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Pedro Damasceno", email = "pedro.damasceno19@gmail.com" },
+]
+keywords = ["netbox", "nornir", "napalm", "scrapli", "network-automation"]
+dependencies = [
+    "nornir>=3.4.0",
+    "nornir-jinja2>=0.2.0",
+    "nornir-napalm>=0.4.0",
+    "nornir-netbox>=0.3.0",
+    "nornir-scrapli>=2024.1.30",
+    "nornir-utils>=0.2.0",
+    "napalm>=4.0.0",
+    "scrapli[paramiko]>=2024.1.30",
+    "pynetbox>=7.0.0",
+    "pyyaml>=6.0",
+    "requests>=2.31.0",
+    "urllib3>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.4",
+    "pytest>=8.0",
+]
+
+[project.urls]
+Repository = "https://github.com/pcDamasceno/network_to_nb"
+
+# The repo is primarily an Ansible project with scripts alongside;
+# only the nornir_discovery package is distributable.
+[tool.setuptools]
+packages = ["nornir_discovery", "nornir_discovery.tasks"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["roles", "playbooks", "inventory"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
