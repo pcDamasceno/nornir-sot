@@ -1,7 +1,7 @@
 ---
 # NetBox Connection
-netbox_url: "https://netbox.cloud.netboxapp.com"
-netbox_token: ""
+netbox_url: "https://acul2501.cloud.netboxapp.com"
+netbox_token: "changeme"
 netbox_validate_certs: false
 
 # Discovery Settings
