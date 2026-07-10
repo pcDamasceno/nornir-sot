@@ -31,6 +31,29 @@ class NetboxClient:
             logger.error(f"NetBox API connection failed: {e}")
             return False
 
+    def _get_or_create(
+        self, endpoint, lookup: dict, payload: dict, label: str
+    ) -> object:
+        obj = endpoint.get(**lookup)
+        if obj:
+            logger.debug(f"{label} already exists (id={obj.id})")
+            return obj
+
+        try:
+            obj = endpoint.create(**payload)
+        except pynetbox.RequestError:
+            # Nornir runs hosts in parallel, so another worker may create the
+            # same shared object (role, site, ...) between our get and create;
+            # NetBox then answers 400 "already exists". Re-read instead of
+            # failing the whole host.
+            obj = endpoint.get(**lookup)
+            if obj:
+                return obj
+            raise
+
+        logger.info(f"Created {label} (id={obj.id})")
+        return obj
+
     # ── Site ──────────────────────────────────────────────────────────
 
     def ensure_site(self, name: str, tenant: str = "DB_NET") -> object:
@@ -43,77 +66,73 @@ class NetboxClient:
         # Ensure tenant exists
         tenant_obj = self._ensure_tenant(tenant)
 
-        site = self.nb.dcim.sites.create(
-            name=name,
-            slug=slug,
-            status="active",
-            tenant=tenant_obj.id if tenant_obj else None,
-            description=f"Auto-discovered site: {name}",
+        return self._get_or_create(
+            self.nb.dcim.sites,
+            lookup={"slug": slug},
+            payload={
+                "name": name,
+                "slug": slug,
+                "status": "active",
+                "tenant": tenant_obj.id if tenant_obj else None,
+                "description": f"Auto-discovered site: {name}",
+            },
+            label=f"site '{name}'",
         )
-        logger.info(f"Created site '{name}' (id={site.id})")
-        return site
 
     # ── Manufacturer ─────────────────────────────────────────────────
 
     def ensure_manufacturer(self, name: str) -> object:
         slug = name.lower().replace(" ", "-")
-        mfr = self.nb.dcim.manufacturers.get(slug=slug)
-        if mfr:
-            return mfr
-
-        mfr = self.nb.dcim.manufacturers.create(name=name, slug=slug)
-        logger.info(f"Created manufacturer '{name}' (id={mfr.id})")
-        return mfr
+        return self._get_or_create(
+            self.nb.dcim.manufacturers,
+            lookup={"slug": slug},
+            payload={"name": name, "slug": slug},
+            label=f"manufacturer '{name}'",
+        )
 
     # ── Device Type ──────────────────────────────────────────────────
 
     def ensure_device_type(self, model: str, manufacturer_id: int) -> object:
         slug = model.lower().replace(" ", "-")
-        dt = self.nb.dcim.device_types.get(slug=slug)
-        if dt:
-            return dt
-
-        dt = self.nb.dcim.device_types.create(
-            model=model, slug=slug, manufacturer=manufacturer_id
+        return self._get_or_create(
+            self.nb.dcim.device_types,
+            lookup={"slug": slug},
+            payload={"model": model, "slug": slug, "manufacturer": manufacturer_id},
+            label=f"device type '{model}'",
         )
-        logger.info(f"Created device type '{model}' (id={dt.id})")
-        return dt
 
     # ── Device Role ──────────────────────────────────────────────────
 
     def ensure_device_role(self, name: str) -> object:
         slug = name.lower().replace(" ", "-")
-        role = self.nb.dcim.device_roles.get(slug=slug)
-        if role:
-            return role
-
-        role = self.nb.dcim.device_roles.create(name=name, slug=slug)
-        logger.info(f"Created device role '{name}' (id={role.id})")
-        return role
+        return self._get_or_create(
+            self.nb.dcim.device_roles,
+            lookup={"slug": slug},
+            payload={"name": name, "slug": slug},
+            label=f"device role '{name}'",
+        )
 
     # ── Platform ─────────────────────────────────────────────────────
 
     def ensure_platform(self, name: str) -> object:
         slug = name.lower().replace(" ", "-")
-        platform = self.nb.dcim.platforms.get(slug=slug)
-        if platform:
-            return platform
-
-        platform = self.nb.dcim.platforms.create(name=name, slug=slug)
-        logger.info(f"Created platform '{name}' (id={platform.id})")
-        return platform
+        return self._get_or_create(
+            self.nb.dcim.platforms,
+            lookup={"slug": slug},
+            payload={"name": name, "slug": slug},
+            label=f"platform '{name}'",
+        )
 
     # ── Tenant ───────────────────────────────────────────────────────
 
     def _ensure_tenant(self, name: str) -> object:
         slug = name.lower().replace(" ", "-").replace("_", "-")
-        tenant = self.nb.tenancy.tenants.get(slug=slug)
-        if tenant:
-            return tenant
-
-        tenant = self.nb.tenancy.tenants.create(name=name, slug=slug)
-        logger.info(f"Created tenant '{name}' (id={tenant.id})")
-        return tenant
+        return self._get_or_create(
+            self.nb.tenancy.tenants,
+            lookup={"slug": slug},
+            payload={"name": name, "slug": slug},
+            label=f"tenant '{name}'",
+        )
 
     # ── Device ───────────────────────────────────────────────────────
 
@@ -122,23 +141,21 @@ class NetboxClient:
         device_role_id: int, platform_id: int,
         serial: str = "", comments: str = "",
     ) -> object:
-        device = self.nb.dcim.devices.get(name=name)
-        if device:
-            logger.info(f"Device '{name}' already exists (id={device.id})")
-            return device
-
-        device = self.nb.dcim.devices.create(
-            name=name,
-            site=site_id,
-            device_type=device_type_id,
-            role=device_role_id,
-            platform=platform_id,
-            serial=serial,
-            status="active",
-            comments=comments,
+        return self._get_or_create(
+            self.nb.dcim.devices,
+            lookup={"name": name},
+            payload={
+                "name": name,
+                "site": site_id,
+                "device_type": device_type_id,
+                "role": device_role_id,
+                "platform": platform_id,
+                "serial": serial,
+                "status": "active",
+                "comments": comments,
+            },
+            label=f"device '{name}'",
         )
-        logger.info(f"Created device '{name}' (id={device.id})")
-        return device
 
     # ── Interfaces ───────────────────────────────────────────────────
 
@@ -175,13 +192,12 @@ class NetboxClient:
     # ── VRF ──────────────────────────────────────────────────────────
 
     def ensure_vrf(self, name: str) -> object:
-        vrf = self.nb.ipam.vrfs.get(name=name)
-        if vrf:
-            return vrf
-
-        vrf = self.nb.ipam.vrfs.create(name=name)
-        logger.info(f"Created VRF '{name}' (id={vrf.id})")
-        return vrf
+        return self._get_or_create(
+            self.nb.ipam.vrfs,
+            lookup={"name": name},
+            payload={"name": name},
+            label=f"VRF '{name}'",
+        )
 
     # ── IP Addresses ─────────────────────────────────────────────────
 
