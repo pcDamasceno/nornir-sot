@@ -1,27 +1,32 @@
 ---
-# containerlab topology `intent-lab`.
+# containerlab topology `intent-lab` (redeployed 2026-07-10: the PE routers
+# are now cEOS and the CE routers Cisco IOL; the SR Linux route reflector was
+# removed).
 #
-# Only these three nodes run a network OS with an SSH-reachable CLI. The
-# topology also has three FRR routers and an Alpine OOB bridge; none of them
-# ship an sshd, so no SSH-based collector can reach them.
+# Only these four nodes run a network OS with an SSH-reachable CLI.
+# peer-inet-01 is an FRR container without an sshd, so no SSH-based
+# collector can reach it.
 #
 # DEVICE_USERNAME / DEVICE_PASSWORD override the inventory *defaults* only.
-# A host that pins its own credentials — core-rr-01 below — keeps them, which
-# is what lets one run cover devices that don't share a password.
+# A host that pins its own credentials keeps them, which is what lets one
+# run cover devices that don't share a password.
 
 pe-emea-01:
   hostname: 172.20.20.11
   groups:
-    - ios
+    - eos
 
 pe-emea-02:
   hostname: 172.20.20.12
   groups:
     - eos
 
-core-rr-01:
-  hostname: 172.20.20.13
-  username: admin
-  password: "NokiaSrl1!"   # SR Linux ships this as its default
+ce-custc-01:
+  hostname: 172.20.20.21
   groups:
-    - srlinux
+    - ios
+
+ce-custc-02:
+  hostname: 172.20.20.22
+  groups:
+    - ios
