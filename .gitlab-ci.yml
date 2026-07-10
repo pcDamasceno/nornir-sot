@@ -129,18 +129,22 @@ import:new-device:
   stage: import
   rules:
     - if: '"$[[ inputs.device_name ]]" != "" && "$[[ inputs.device_ip ]]" != ""'
-  variables:
-    DEVICE_NAME: "$[[ inputs.device_name ]]"
-    DEVICE_IP: "$[[ inputs.device_ip ]]"
-    DEVICE_PLATFORM: "$[[ inputs.device_platform ]]"
-    SITE_NAME: "$[[ inputs.site_name ]]"
-    DEVICE_ROLE: "$[[ inputs.device_role ]]"
-    COLLECTOR: "$[[ inputs.collector ]]"
   script:
     - cd nornir_discovery
     - |
       # pipefail: without it `tee` returns 0 and a failed import goes green.
       set -o pipefail
+      # Inputs are bound as shell assignments, NOT job `variables:` — a
+      # project-level CI/CD variable (Settings → CI/CD → Variables) silently
+      # overrides YAML job variables, so a leftover DEVICE_NAME there would
+      # replace whatever was typed into the pipeline form. Interpolation
+      # happens at pipeline compile time; nothing can override these.
+      DEVICE_NAME="$[[ inputs.device_name ]]"
+      DEVICE_IP="$[[ inputs.device_ip ]]"
+      DEVICE_PLATFORM="$[[ inputs.device_platform ]]"
+      SITE_NAME="$[[ inputs.site_name ]]"
+      DEVICE_ROLE="$[[ inputs.device_role ]]"
+      COLLECTOR="$[[ inputs.collector ]]"
       uv run python discovery.py \
         --device-name "$DEVICE_NAME" \
         --device-ip "$DEVICE_IP" \
@@ -164,15 +168,15 @@ import:all-devices:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
       allow_failure: true
-  variables:
-    SITE_NAME: "$[[ inputs.site_name ]]"
-    DEVICE_ROLE: "$[[ inputs.device_role ]]"
-    COLLECTOR: "$[[ inputs.collector ]]"
   script:
     - cd nornir_discovery
     - |
       # pipefail: without it `tee` returns 0 and a failed import goes green.
       set -o pipefail
+      # In-script binding for the same reason as import:new-device above.
+      SITE_NAME="$[[ inputs.site_name ]]"
+      DEVICE_ROLE="$[[ inputs.device_role ]]"
+      COLLECTOR="$[[ inputs.collector ]]"
       uv run python discovery.py \
         ${SITE_NAME:+--site-name "$SITE_NAME"} \
         ${DEVICE_ROLE:+--device-role "$DEVICE_ROLE"} \
