@@ -88,6 +88,23 @@ Settings without an environment override:
   comes from the shared OOB network, so it is not turned into a cable. Set it
   `false` only if your management ports are genuinely cabled point-to-point.
 
+## Primary IP selection
+
+The device's primary IPv4 in NetBox is chosen in order:
+
+1. The first IPv4 found on a management interface (`Management*`, `mgmt*`,
+   `ma0`, `fxp0`, `em0`, ...).
+2. If the device has no management interface, the IP address used to log in
+   (the inventory `hostname`), provided it was discovered on one of the
+   device's interfaces.
+
+## ACI and SD-WAN devices
+
+Platforms whose name contains `aci` or `sdwan`/`sd-wan` report IP addresses
+on interfaces the collector doesn't return. For those devices the sync does
+not drop such addresses: it creates the missing interface on the fly and
+imports the IPs with it.
+
 ## GitLab CI
 
 `.gitlab-ci.yml` (repo root) runs this import in CI. To onboard a new

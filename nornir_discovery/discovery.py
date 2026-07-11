@@ -167,6 +167,9 @@ def discover_device(task: Task, settings: dict, nb: NetboxClient) -> Result:
         interface_filters=settings.get("interface_filters", {}),
         device_type_mapping=settings.get("device_type_mapping", {}),
         exclude_disabled=settings.get("interface_filters", {}).get("exclude_disabled", True),
+        # The address Nornir connected to. Becomes the primary IP when the
+        # device has no management interface.
+        login_ip=host.hostname,
     )
 
     # Validate we got usable data

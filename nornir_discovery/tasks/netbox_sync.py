@@ -123,25 +123,45 @@ def sync_to_netbox(
         else:
             stats.errors.append(f"Failed to create interface {intf.name}")
 
-    added_interface_names = list(created_interfaces.keys())
     logger.info(f"[{hostname}] {stats.interfaces_created} interfaces synced")
 
     # ── 4. Create VRF + IP addresses (create_ip_addresses.yml) ───────
     logger.info(f"[{hostname}] Creating VRF and {len(data.ip_addresses)} IP addresses...")
     vrf = nb.ensure_vrf(f"default_{site_name}")
 
+    # ACI and SD-WAN devices report addresses on interfaces the collector
+    # doesn't return, so their IPs must not be dropped just because the
+    # interface wasn't synced above.
+    platform = (data.platform or settings.get("_host_platform", "")).lower()
+    keep_unmatched_ips = any(key in platform for key in ("aci", "sdwan", "sd-wan"))
+
     primary_ip4_id = None
 
     for ip in data.ip_addresses:
-        if ip.interface not in added_interface_names:
-            if debug:
-                logger.debug(
-                    f"[{hostname}] Skipping IP {ip.address} - "
-                    f"interface '{ip.interface}' not in NetBox"
+        nb_intf = created_interfaces.get(ip.interface)
+        if nb_intf is None:
+            if not keep_unmatched_ips:
+                if debug:
+                    logger.debug(
+                        f"[{hostname}] Skipping IP {ip.address} - "
+                        f"interface '{ip.interface}' not in NetBox"
+                    )
+                continue
+            nb_intf = nb.ensure_interface(device.id, {
+                "name": ip.interface,
+                "type": extract_interface_type(ip.interface),
+                "enabled": True,
+                "description": f"Auto-created for discovered IP {ip.address}",
+            })
+            if nb_intf is None:
+                stats.ip_addresses_failed += 1
+                stats.errors.append(
+                    f"Failed to create interface {ip.interface} for IP {ip.address}"
                 )
-            continue
+                continue
+            created_interfaces[ip.interface] = nb_intf
+            stats.interfaces_created += 1
 
-        nb_intf = created_interfaces[ip.interface]
         ip_obj = nb.ensure_ip_address(
             address=ip.address,
             interface_id=nb_intf.id,
@@ -151,8 +171,9 @@ def sync_to_netbox(
         )
         if ip_obj:
             stats.ip_addresses_created += 1
-            # Track management IP for primary assignment
-            if ip.is_management and ip.ip_version == "ipv4":
+            # Track the chosen primary (management IP, or the login IP when no
+            # management interface was found) for primary assignment
+            if primary_ip4_id is None and ip.ip_version == "ipv4" and ip.address == data.primary_ipv4:
                 primary_ip4_id = ip_obj.id
         else:
             stats.ip_addresses_failed += 1
@@ -162,7 +183,7 @@ def sync_to_netbox(
         nb.set_primary_ip(device.id, primary_ip4_id, family="ipv4")
         logger.info(f"[{hostname}] Primary IPv4 set to {data.primary_ipv4}")
     elif data.primary_ipv4:
-        logger.warning(f"[{hostname}] Management IP {data.primary_ipv4} found but could not set as primary")
+        logger.warning(f"[{hostname}] Primary IP candidate {data.primary_ipv4} found but could not set as primary")
 
     logger.info(
         f"[{hostname}] {stats.ip_addresses_created} IPs created, "
