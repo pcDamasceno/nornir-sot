@@ -83,6 +83,8 @@ class ProcessedData:
     lldp_neighbors: list[DiscoveredLLDPNeighbor] = field(default_factory=list)
     primary_ipv4: str | None = None      # e.g. "10.0.0.1/24"
     netbox_device_name: str = ""
+    platform: str = ""
+    login_ip: str | None = None          # address used to reach the device
 
 
 def process_napalm_data(
@@ -91,12 +93,13 @@ def process_napalm_data(
     interface_filters: dict,
     device_type_mapping: dict,
     exclude_disabled: bool = True,
+    login_ip: str | None = None,
 ) -> ProcessedData:
     """
     Full processing pipeline matching process_data.yml.
     Takes raw NAPALM output and returns structured ProcessedData.
     """
-    result = ProcessedData()
+    result = ProcessedData(platform=platform, login_ip=login_ip)
 
     napalm_facts = napalm_data.get("facts", {})
     napalm_interfaces = napalm_data.get("interfaces", {})
@@ -185,6 +188,18 @@ def process_napalm_data(
         if ip.interface in mgmt_interface_names and ip.ip_version == "ipv4":
             result.primary_ipv4 = ip.address
             break  # first management IPv4 wins
+
+    # No management interface found: fall back to the address we logged in
+    # with, so the device still gets a reachable primary IP in NetBox.
+    if not result.primary_ipv4 and login_ip:
+        for ip in result.ip_addresses:
+            if ip.ip_version == "ipv4" and ip.address.split("/")[0] == login_ip:
+                result.primary_ipv4 = ip.address
+                logger.info(
+                    f"[{hostname}] No management interface IPv4 found; "
+                    f"using login IP {ip.address} as primary"
+                )
+                break
 
     # ── 6. Process LLDP neighbors ────────────────────────────────────
     for local_intf, neighbors in (napalm_lldp or {}).items():
