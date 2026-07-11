@@ -83,7 +83,6 @@ class ProcessedData:
     lldp_neighbors: list[DiscoveredLLDPNeighbor] = field(default_factory=list)
     primary_ipv4: str | None = None      # e.g. "10.0.0.1/24"
     netbox_device_name: str = ""
-    platform: str = ""
     login_ip: str | None = None          # address used to reach the device
 
 
@@ -99,7 +98,7 @@ def process_napalm_data(
     Full processing pipeline matching process_data.yml.
     Takes raw NAPALM output and returns structured ProcessedData.
     """
-    result = ProcessedData(platform=platform, login_ip=login_ip)
+    result = ProcessedData(login_ip=login_ip)
 
     napalm_facts = napalm_data.get("facts", {})
     napalm_interfaces = napalm_data.get("interfaces", {})

@@ -129,38 +129,17 @@ def sync_to_netbox(
     logger.info(f"[{hostname}] Creating VRF and {len(data.ip_addresses)} IP addresses...")
     vrf = nb.ensure_vrf(f"default_{site_name}")
 
-    # ACI and SD-WAN devices report addresses on interfaces the collector
-    # doesn't return, so their IPs must not be dropped just because the
-    # interface wasn't synced above.
-    platform = (data.platform or settings.get("_host_platform", "")).lower()
-    keep_unmatched_ips = any(key in platform for key in ("aci", "sdwan", "sd-wan"))
-
     primary_ip4_id = None
 
     for ip in data.ip_addresses:
         nb_intf = created_interfaces.get(ip.interface)
         if nb_intf is None:
-            if not keep_unmatched_ips:
-                if debug:
-                    logger.debug(
-                        f"[{hostname}] Skipping IP {ip.address} - "
-                        f"interface '{ip.interface}' not in NetBox"
-                    )
-                continue
-            nb_intf = nb.ensure_interface(device.id, {
-                "name": ip.interface,
-                "type": extract_interface_type(ip.interface),
-                "enabled": True,
-                "description": f"Auto-created for discovered IP {ip.address}",
-            })
-            if nb_intf is None:
-                stats.ip_addresses_failed += 1
-                stats.errors.append(
-                    f"Failed to create interface {ip.interface} for IP {ip.address}"
+            if debug:
+                logger.debug(
+                    f"[{hostname}] Skipping IP {ip.address} - "
+                    f"interface '{ip.interface}' not in NetBox"
                 )
-                continue
-            created_interfaces[ip.interface] = nb_intf
-            stats.interfaces_created += 1
+            continue
 
         ip_obj = nb.ensure_ip_address(
             address=ip.address,
