@@ -123,7 +123,6 @@ def sync_to_netbox(
         else:
             stats.errors.append(f"Failed to create interface {intf.name}")
 
-    added_interface_names = list(created_interfaces.keys())
     logger.info(f"[{hostname}] {stats.interfaces_created} interfaces synced")
 
     # ── 4. Create VRF + IP addresses (create_ip_addresses.yml) ───────
@@ -133,7 +132,8 @@ def sync_to_netbox(
     primary_ip4_id = None
 
     for ip in data.ip_addresses:
-        if ip.interface not in added_interface_names:
+        nb_intf = created_interfaces.get(ip.interface)
+        if nb_intf is None:
             if debug:
                 logger.debug(
                     f"[{hostname}] Skipping IP {ip.address} - "
@@ -141,7 +141,6 @@ def sync_to_netbox(
                 )
             continue
 
-        nb_intf = created_interfaces[ip.interface]
         ip_obj = nb.ensure_ip_address(
             address=ip.address,
             interface_id=nb_intf.id,
@@ -151,8 +150,9 @@ def sync_to_netbox(
         )
         if ip_obj:
             stats.ip_addresses_created += 1
-            # Track management IP for primary assignment
-            if ip.is_management and ip.ip_version == "ipv4":
+            # Track the chosen primary (management IP, or the login IP when no
+            # management interface was found) for primary assignment
+            if primary_ip4_id is None and ip.ip_version == "ipv4" and ip.address == data.primary_ipv4:
                 primary_ip4_id = ip_obj.id
         else:
             stats.ip_addresses_failed += 1
@@ -162,7 +162,7 @@ def sync_to_netbox(
         nb.set_primary_ip(device.id, primary_ip4_id, family="ipv4")
         logger.info(f"[{hostname}] Primary IPv4 set to {data.primary_ipv4}")
     elif data.primary_ipv4:
-        logger.warning(f"[{hostname}] Management IP {data.primary_ipv4} found but could not set as primary")
+        logger.warning(f"[{hostname}] Primary IP candidate {data.primary_ipv4} found but could not set as primary")
 
     logger.info(
         f"[{hostname}] {stats.ip_addresses_created} IPs created, "
