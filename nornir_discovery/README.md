@@ -98,13 +98,6 @@ The device's primary IPv4 in NetBox is chosen in order:
    (the inventory `hostname`), provided it was discovered on one of the
    device's interfaces.
 
-## ACI and SD-WAN devices
-
-Platforms whose name contains `aci` or `sdwan`/`sd-wan` report IP addresses
-on interfaces the collector doesn't return. For those devices the sync does
-not drop such addresses: it creates the missing interface on the fly and
-imports the IPs with it.
-
 ## GitLab CI
 
 `.gitlab-ci.yml` (repo root) runs this import in CI. To onboard a new
