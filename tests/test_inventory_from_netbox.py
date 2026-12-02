@@ -218,6 +218,34 @@ def test_vrp_is_huawei(tmp_path):
     assert [g.name for g in nr.inventory.hosts["ce3"].groups] == ["huawei"]
 
 
+def test_common_platform_spellings_find_their_group(tmp_path):
+    spellings = {
+        "Cisco IOS XE": "ios", "cisco-ios-xe": "ios", "cisco_xe": "ios", "cisco-ios": "ios",
+        "Cisco IOS-XR": "iosxr", "cisco-nx-os": "nxos", "Arista EOS": "eos",
+        "juniper-junos": "junos", "Nokia SR Linux": "srlinux", "PAN-OS": "paloalto",
+        "palo-alto-panos": "paloalto", "F5 BIG-IP": "f5", "bigip": "f5",
+        "Aruba AOS-CX": "aoscx", "huawei-vrp": "huawei",
+    }  # fmt: skip
+    from pathlib import Path
+
+    import yaml
+
+    # The shipped groups, with their connection options: those supply the driver names.
+    shipped = yaml.safe_load((Path(__file__).parent.parent / "nornir_sot/inventory/groups.yaml").read_text())
+    nr = make_nr(())
+    for name, group in shipped.items():
+        options = {
+            driver: ConnectionOptions(platform=o.get("platform"))
+            for driver, o in (group.get("connection_options") or {}).items()
+        }
+        nr.inventory.groups[name] = Group(name=name, platform=group.get("platform"), connection_options=options)
+
+    path = tmp_path / "devices.csv"
+    path.write_text("name,ip,platform\n" + "".join(f"{p},10.0.0.1,{p}\n" for p in spellings))
+    assert load_inventory_from_csv(nr, str(path), {}) == {}
+    assert {p: nr.inventory.hosts[p].groups[0].name for p in spellings} == spellings
+
+
 def test_the_shipped_inventory_has_a_junos_group_for_napalm():
     from pathlib import Path
 

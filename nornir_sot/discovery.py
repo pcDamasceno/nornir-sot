@@ -68,6 +68,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import socket
 import sqlite3
 import sys
@@ -282,7 +283,7 @@ def add_ad_hoc_device(nr, name: str, ip: str, platform_group: str) -> None:
     the inventory defaults.
     """
     inv = nr.inventory
-    platform_group = PLATFORM_ALIASES.get(platform_group.lower(), platform_group)
+    platform_group = PLATFORM_ALIASES.get(platform_key(platform_group), platform_group)
     if platform_group not in inv.groups:
         available = ", ".join(sorted(inv.groups.keys()))
         raise ValueError(
@@ -337,7 +338,29 @@ def load_inventory_from_netbox(
 
 # Other names a platform goes by, each → its inventory group. Huawei's OS is VRP,
 # which is what a source (a NetBox platform slug, a CSV) is as likely to say.
-PLATFORM_ALIASES = {"vrp": "huawei", "huawei_vrp": "huawei"}
+# Common spellings of a platform in NetBox/Nautobot slugs, CMDB exports and
+# netutils driver names → the shipped inventory group. Keys are platform_key()
+# form; the driver names a group's connection_options already list are matched by
+# driver_platform_aliases() and need no entry here. platform_map overrides both.
+PLATFORM_ALIASES = {
+    **dict.fromkeys(("cisco", "iosxe", "ios_xe", "cisco_xe", "cisco_ios_xe"), "ios"),
+    **dict.fromkeys(("ios_xr", "cisco_ios_xr"), "iosxr"),
+    **dict.fromkeys(("nx_os", "cisco_nx_os"), "nxos"),
+    **dict.fromkeys(("arista", "arista_eos"), "eos"),
+    **dict.fromkeys(("juniper",), "junos"),
+    **dict.fromkeys(("nokia", "sr_linux", "srl", "nokia_sr_linux", "nokia_srlinux"), "srlinux"),
+    **dict.fromkeys(
+        ("pan_os", "palo_alto", "palo_alto_panos", "palo_alto_pan_os", "paloalto_pan_os"), "paloalto"
+    ),
+    **dict.fromkeys(("bigip", "big_ip", "f5_bigip", "f5_big_ip", "tmos", "f5_tmos"), "f5"),
+    **dict.fromkeys(("aos_cx", "arubaos_cx", "aruba_aos_cx", "aruba_cx"), "aoscx"),
+    **dict.fromkeys(("vrp", "huawei_vrp", "huawei_ce", "cloudengine", "huawei_cloudengine"), "huawei"),
+}
+
+
+def platform_key(platform: str) -> str:
+    """'Cisco IOS-XE', 'cisco-ios-xe' and 'cisco.ios.xe' all become 'cisco_ios_xe'."""
+    return re.sub(r"[\s.-]+", "_", platform.strip().lower())
 
 
 def driver_platform_aliases(groups) -> dict[str, str]:
@@ -384,7 +407,7 @@ def replace_hosts(nr, rows, source: str, settings: dict) -> dict[str, str]:
         group_name = platform_map.get(platform, platform.lower())
         if group_name not in inv.groups:
             # NetBox slugs hyphenate what drivers underscore: cisco-ios is cisco_ios.
-            key = group_name.replace("-", "_")
+            key = platform_key(group_name)
             group_name = key if key in inv.groups else aliases.get(key, group_name)
         if not group_name or group_name not in inv.groups:
             skipped[name] = f"platform '{platform}' → no inventory group"
