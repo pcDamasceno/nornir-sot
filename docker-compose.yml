@@ -1,0 +1,87 @@
+# Quick start:
+#   docker compose build
+#   docker compose run --rm nornir-sot --list-plugins
+#   docker compose run --rm nornir-sot --hosts r1          # sync into your NetBox
+#
+# Web UI instead of the command line (http://127.0.0.1:8765):
+#   cp nornir_sot/.env.example nornir_sot/.env             # the file must exist
+#   docker compose --profile web up web                    # prints the URL with its token
+#
+# No NetBox yet? Start a throwaway one (http://localhost:8000, admin/admin;
+# set NETBOX_PORT=8001 if 8000 is taken):
+#   docker compose --profile netbox up -d netbox           # first boot takes ~2 min
+#   then in nornir_sot/.env set:
+#     NETBOX_URL=http://netbox:8080
+#     NETBOX_TOKEN=0123456789abcdef0123456789abcdef01234567
+services:
+  nornir-sot:
+    build: .
+    image: nornir-sot:local
+    env_file:
+      - path: nornir_sot/.env        # copy nornir_sot/.env.example and fill in
+        required: false
+    volumes:
+      # Edit these on the host; no rebuild needed
+      - ./nornir_sot/inventory:/app/nornir_sot/inventory:ro
+      - ./nornir_sot/settings.yaml:/app/nornir_sot/settings.yaml:ro
+      - ./nornir_sot/config.yaml:/app/nornir_sot/config.yaml:ro
+      - ./nornir_sot/logs:/app/nornir_sot/logs
+
+  # --- Web UI (profile "web") ---
+  web:
+    profiles: [web]
+    build: .
+    image: nornir-sot:local
+    entrypoint: ["nornir-sot-web", "--host", "0.0.0.0"]
+    command: []
+    # On the host's loopback only: the UI is a tool for whoever sits at this
+    # machine. From elsewhere, forward the port over SSH.
+    ports: ["127.0.0.1:${WEB_PORT:-8765}:8765"]
+    volumes:
+      - ./nornir_sot/inventory:/app/nornir_sot/inventory:ro
+      - ./nornir_sot/config.yaml:/app/nornir_sot/config.yaml:ro
+      # Writable, and mounted rather than passed with env_file: the UI edits
+      # both, and a run must read the secrets as they are now.
+      - ./nornir_sot/settings.yaml:/app/nornir_sot/settings.yaml
+      - ./nornir_sot/.env:/app/nornir_sot/.env
+      - ./nornir_sot/logs:/app/nornir_sot/logs
+
+  # --- Optional local NetBox for testing (profile "netbox") ---
+  netbox:
+    profiles: [netbox]
+    image: netboxcommunity/netbox:v4.3
+    depends_on: [postgres, redis]
+    ports: ["${NETBOX_PORT:-8000}:8080"]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: netbox
+      DB_USER: netbox
+      DB_PASSWORD: netbox
+      REDIS_HOST: redis
+      REDIS_CACHE_HOST: redis
+      SECRET_KEY: insecure-test-only-secret-key-change-me-0123456789abcdefghij
+      SKIP_SUPERUSER: "false"
+      SUPERUSER_NAME: admin
+      SUPERUSER_EMAIL: admin@example.com
+      SUPERUSER_PASSWORD: admin
+      SUPERUSER_API_TOKEN: 0123456789abcdef0123456789abcdef01234567
+    healthcheck:
+      test: curl -f http://localhost:8080/login/ || exit 1
+      start_period: 300s
+      interval: 15s
+
+  postgres:
+    profiles: [netbox]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: netbox
+      POSTGRES_USER: netbox
+      POSTGRES_PASSWORD: netbox
+    volumes: [netbox-db:/var/lib/postgresql/data]
+
+  redis:
+    profiles: [netbox]
+    image: valkey/valkey:8-alpine
+
+volumes:
+  netbox-db:

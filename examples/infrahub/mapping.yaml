@@ -1,0 +1,55 @@
+# Example for the Dcim/Interface/Ipam schema. Adapt names to your own schema.
+version: 1
+rules:
+  - name: devices
+    collection: device
+    kind: DcimDevice
+    identity:
+      name__value: {source: result.device_name}
+    attributes:
+      name: {source: result.device_name}
+      serial: {source: item.serial_number}
+      os_version: {source: item.os_version}
+
+  - name: physical_interfaces
+    collection: interfaces
+    when: {item.is_virtual: false}
+    kind: InterfacePhysical
+    identity:
+      name__value: {source: item.name}
+      device__name__value: {source: result.device_name}
+    attributes: &interface_attributes
+      name: {source: item.name}
+      description: {source: item.description}
+      mtu: {source: item.mtu}
+      mac_address: {source: item.mac_address}
+    relationships: &interface_relationships
+      device:
+        kind: DcimDevice
+        filters:
+          name__value: {source: result.device_name}
+
+  - name: virtual_interfaces
+    collection: interfaces
+    when: {item.is_virtual: true}
+    kind: InterfaceVirtual
+    identity:
+      name__value: {source: item.name}
+      device__name__value: {source: result.device_name}
+    attributes: *interface_attributes
+    relationships: *interface_relationships
+
+  - name: addresses
+    collection: ip_addresses
+    kind: IpamIPAddress
+    identity:
+      address__value: {source: item.address}
+      interface__ids: {source: related.interface}
+    attributes:
+      address: {source: item.address}
+    relationships:
+      interface:
+        kind: DcimInterface
+        filters:
+          name__value: {source: item.interface}
+          device__name__value: {source: result.device_name}

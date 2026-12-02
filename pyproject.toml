@@ -1,0 +1,150 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nornir-sot"
+version = "0.1.0"
+description = "Discover network devices with Nornir and sync them into a source of truth (NetBox, Infrahub, or your own sink)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Pedro Damasceno", email = "pedro.damasceno19@gmail.com" },
+]
+keywords = [
+    "netbox", "infrahub", "nornir", "napalm", "scrapli", "netmiko",
+    "network-automation", "source-of-truth", "discovery",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Telecommunications Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Networking",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = [
+    # Nornir.stream() arrived in the 3.7 pre-releases.
+    "nornir>=3.7.0b1",
+    "nornir-jinja2>=0.2.0",
+    "nornir-napalm>=0.4.0",
+    "nornir-netbox>=0.3.0",
+    "nornir-scrapli>=2024.1.30",
+    "nornir-utils>=0.2.0",
+    "napalm>=4.0.0",
+    "scrapli[paramiko]>=2024.1.30",
+    "pynetbox>=7.0.0",
+    "pyyaml>=6.0",
+    "requests>=2.31.0",
+    "urllib3>=2.0.0",
+    "nornir-netmiko>=1.0.0",
+    # The discovery contract (nornir_sot/schemas) that collector and sink
+    # plugins are written against.
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+infrahub = ["infrahub-sdk>=1.23.2,<2"]
+# The web UI's API (nornir-sot-web). The command line does not need it.
+web = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+dev = [
+    "ruff>=0.4",
+    "pytest>=8.0",
+    # tests/test_web.py drives the web API in-process.
+    "fastapi>=0.115",
+    "httpx>=0.27",
+]
+# NAPALM's PAN-OS driver, so a Palo Alto firewall can be collected with NAPALM
+# (`--collector napalm`, or `collector: napalm` on the paloalto group) instead of
+# the Netmiko path that works without it. Kept optional because it is a separate
+# community package that pins lxml<6 for the whole environment.
+#   uv sync --extra panos
+panos = [
+    "napalm-panos>=0.7.0",
+]
+# NAPALM's HPE Aruba CX driver (platform aoscx), over the switch's REST API. It
+# imports pyaoscx's 1.x modules without declaring it, and telnetlib, which
+# Python 3.13 removed (the backport puts it back).
+#   uv sync --extra aruba
+aruba = [
+    "napalm-aruba-cx>=0.1.4",
+    "pyaoscx>=1.0,<2",
+    "telnetlib-313-and-up; python_version >= '3.13'",
+]
+# NAPALM's Huawei CloudEngine/VRP driver (platform ce), over SSH. Written for
+# netmiko 3; collectors/napalm.py bridges the one module netmiko 4 renamed.
+#   uv sync --extra huawei
+huawei = [
+    "napalm-ce>=0.2.0",
+]
+
+# The collectors and sinks this project ships are registered exactly the way a
+# third-party plugin registers itself -- see docs/plugins.md. Nothing about the
+# built-ins is special-cased in the registry, so if the mechanism breaks it
+# breaks for us first.
+[project.entry-points."nornir_sot.collectors"]
+napalm = "nornir_sot.collectors.napalm:NapalmCollector"
+scrapli = "nornir_sot.collectors.scrapli:ScrapliCollector"
+netmiko = "nornir_sot.collectors.netmiko:NetmikoCollector"
+paloalto = "nornir_sot.collectors.paloalto:PaloAltoCollector"
+f5 = "nornir_sot.collectors.f5:F5Collector"
+
+[project.entry-points."nornir_sot.sinks"]
+netbox = "nornir_sot.sinks.netbox:NetBoxSink"
+infrahub = "nornir_sot.sinks.infrahub:InfrahubSink"
+
+[project.scripts]
+# Both read config.yaml / settings.yaml / inventory/ from the current directory,
+# exactly like `python discovery.py` run from inside nornir_sot/.
+nornir-sot = "nornir_sot.discovery:main"
+nornir-sot-push = "nornir_sot.push_config:main"
+# Local web UI: configure, run and watch from a browser.
+nornir-sot-web = "nornir_sot.web.server:main"
+
+[project.urls]
+Homepage = "https://github.com/pcDamasceno/nornir-sot"
+Repository = "https://github.com/pcDamasceno/nornir-sot"
+Issues = "https://github.com/pcDamasceno/nornir-sot/issues"
+Documentation = "https://github.com/pcDamasceno/nornir-sot/tree/main/docs"
+
+[tool.setuptools]
+packages = [
+    "nornir_sot",
+    "nornir_sot.tasks",
+    "nornir_sot.schemas",
+    "nornir_sot.plugins",
+    "nornir_sot.collectors",
+    "nornir_sot.sinks",
+    "nornir_sot.web",
+]
+
+[tool.setuptools.package-data]
+# The built React app (frontend/); see docs/running-nornir.md.
+"nornir_sot.web" = ["static/**"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# discovery.py runs with nornir_sot/ as the working directory, so these
+# resolve as top-level modules rather than as a package.
+known-first-party = ["nornir_sot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,31 @@
+# Secrets and local, environment-specific config -- never commit these.
+.env
+.env.*
+!.env.example
+local/
+*.local.yaml
+inv_all.yaml
+inv.yaml
+ADMIN_*.md
+vault_*.yaml
+
+# Run artifacts
+*.log
+logs/
+
+# Python / tooling
+*.pyc
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Web UI: npm packages, and the build (npm --prefix frontend run build)
+frontend/node_modules/
+nornir_sot/web/static/

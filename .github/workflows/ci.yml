@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # release.yml runs these checks before it publishes anything.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          # Pinned: an unpinned runner Python can be newer than the lxml wheels
+          # napalm's lxml<6 constraint allows, and lxml then fails to build.
+          python-version: "3.13"
+      - run: uv sync --locked --extra dev
+      - run: uv run ruff check .
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      # The infrahub extra is included so its sink's unit tests run; the live
+      # Infrahub integration test skips itself without a server.
+      - run: uv sync --locked --extra dev --extra infrahub
+      - run: uv run pytest -q
+      - name: CLI smoke test
+        working-directory: nornir_sot
+        run: |
+          uv run nornir-sot --help > /dev/null
+          uv run nornir-sot --list-plugins

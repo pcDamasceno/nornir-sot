@@ -1,0 +1,14 @@
+.git
+.venv
+**/.env
+**/.env.*
+!**/.env.example
+local/
+**/logs/
+**/*.log
+**/__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+frontend/node_modules/
+nornir_sot/web/static/

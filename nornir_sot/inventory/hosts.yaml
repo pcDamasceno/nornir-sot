@@ -1,0 +1,33 @@
+---
+# Example inventory for a small containerlab topology (management network
+# 172.20.20.0/24). Replace these hosts with your own devices, or keep your
+# real inventory out of git under local/ and point config.yaml at it.
+#
+# DEVICE_USERNAME / DEVICE_PASSWORD override the inventory *defaults* only.
+# A host that pins its own credentials keeps them, which is what lets one
+# run cover devices that don't share a password.
+
+core-rr-01:
+  hostname: 172.20.20.13
+  groups:
+    - ios
+
+pe-emea-01:
+  hostname: 172.20.20.11
+  groups:
+    - eos
+
+pe-emea-02:
+  hostname: 172.20.20.12
+  groups:
+    - eos
+
+ce-custc-01:
+  hostname: 172.20.20.21
+  groups:
+    - srlinux
+
+ce-custc-02:
+  hostname: 172.20.20.22
+  groups:
+    - srlinux
