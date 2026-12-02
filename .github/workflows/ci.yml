@@ -23,6 +23,17 @@ jobs:
       - run: uv sync --locked --extra dev
       - run: uv run ruff check .
 
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix frontend ci --no-audit --no-fund
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run build
+
   test:
     runs-on: ubuntu-latest
     strategy:
