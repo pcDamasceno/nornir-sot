@@ -1,6 +1,6 @@
 # Running the Nornir import
 
-`nornir_sot/discovery.py` runs the discovery pipeline: **validate →
+`nornir-sot` (`nornir_sot/discovery.py`) runs the discovery pipeline: **validate →
 collect (NAPALM, Scrapli or Netmiko) → process → sync to NetBox → report**.
 It runs hosts in parallel (50 workers by default, see `config.yaml`).
 
@@ -9,50 +9,23 @@ All commands below run from the `nornir_sot/` directory.
 ## Full inventory run
 
 Devices are defined in `inventory/hosts.yaml` and grouped by platform in
-`inventory/groups.yaml` (ios / eos / iosxr / nxos):
+`inventory/groups.yaml`:
 
 ```bash
-python discovery.py                      # everything in hosts.yaml
-python discovery.py --hosts r2 r3        # subset
-python discovery.py --collector scrapli  # use Scrapli instead of NAPALM
-python discovery.py --debug --save-raw   # verbose + keep raw collected data
+nornir-sot                      # everything in hosts.yaml
+nornir-sot --hosts r2 r3        # subset
+nornir-sot --collector scrapli  # use Scrapli instead of NAPALM
+nornir-sot --debug --save-raw   # verbose + keep raw collected data
 ```
 
 ## Import a single new device (no inventory edit)
 
-```bash
-python discovery.py \
-  --device-name r9 \
-  --device-ip 172.20.20.19 \
-  --device-platform ios \        # ios | eos | iosxr | nxos
-  --site-name lab \              # optional NetBox site
-  --device-role core-router      # optional NetBox device role
-```
-
-The device is injected into the inventory at runtime, inherits connection
-options from the platform group, and the run is limited to just that device.
-Site and role are created in NetBox if they don't exist.
+See [Importing a single new device](../nornir_sot/README.md#importing-a-single-new-device-no-inventory-edit-needed).
 
 ## Configuration
 
-Precedence: **CLI flags → environment variables → `settings.yaml`**.
-
-| Environment variable    | settings.yaml key       | CLI flag        |
-|-------------------------|-------------------------|-----------------|
-| `NETBOX_URL`            | `netbox_url`            | —               |
-| `NETBOX_TOKEN`          | `netbox_token`          | —               |
-| `NETBOX_VALIDATE_CERTS` | `netbox_validate_certs` | —               |
-| `SITE_NAME`             | `site_name`             | `--site-name`   |
-| `DEVICE_ROLE`           | `device_role`           | `--device-role` |
-| `TENANT`                | `tenant`                | —               |
-| `RAW_DATA_PATH`         | `raw_data_path`         | —               |
-| `CREATE_CABLES`         | `create_cables`         | `--create-cables` |
-| `UPDATE_EXISTING`       | `update_existing`       | `--no-update-existing` |
-| `SAVE_RAW_DATA`         | `save_raw_data`         | `--save-raw`    |
-| `DEBUG`                 | `debug`                 | `--debug`       |
-| —                       | `operations`            | `--operations`  |
-| `DEVICE_USERNAME`       | — (inventory defaults)  | —               |
-| `DEVICE_PASSWORD`       | — (inventory defaults)  | —               |
+Precedence: **CLI flags → environment variables → `settings.yaml`**. The full
+table is in [Configuration precedence](../nornir_sot/README.md#configuration-precedence).
 
 `settings.yaml` additionally controls interface exclusion patterns, the
 model-string → NetBox device-type mapping, LLDP cable defaults, and
@@ -108,42 +81,7 @@ Adding an engine is one class in `secret_engines.py`.
 
 ## Web UI
 
-From the repository root:
-
-```bash
-npm --prefix frontend ci && npm --prefix frontend run build   # once
-cd nornir_sot
-uv run --extra web nornir-sot-web
-```
-
-A React page over a FastAPI server that drives the same command line:
-
-- **New run**: every CLI option as a form field with its help text (the form
-  is the argument parser, so it never lags behind). *Preview devices* lists
-  what the options select -- `--from`, filters and all -- before anything
-  connects; untick devices to leave them out.
-- **Runs**: each run is recorded under `logs/ui_runs/`. Open one to follow it
-  live (a bar per host being worked on, threads running) or to review it
-  later: result per device, the log, and *Export log* / *Export report*.
-- **Settings**: `settings.yaml` as text, comments included; checked before it
-  is saved.
-- **Secrets**: choose the secret engine, then set the source-of-truth tokens,
-  the default device credentials and credentials per inventory group. Stored
-  values are never sent back to the browser.
-
-It listens on 127.0.0.1 only and every call needs the token from the printed
-URL: it is a tool for one person, not a shared service. To reach it from
-another machine, forward the port: `ssh -L 8765:127.0.0.1:8765 <host>`.
-
-With Docker, the image already holds the built page:
-
-```bash
-cp nornir_sot/.env.example nornir_sot/.env     # must exist before it is mounted
-docker compose --profile web up web            # prints the URL with its token
-```
-
-The port is published on the Docker host's 127.0.0.1 only. `settings.yaml` and
-`.env` are mounted writable, so what the page saves lands in your checkout.
+See [Web UI](../README.md#web-ui) for how to start it and what each page does.
 
 Working on the page: `npm --prefix frontend run dev` serves it with hot reload
 and forwards `/api` to a running `nornir-sot-web`.

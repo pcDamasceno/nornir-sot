@@ -1,7 +1,7 @@
 # nornir-sot
 
 [![CI](https://github.com/pcDamasceno/nornir-sot/actions/workflows/ci.yml/badge.svg)](https://github.com/pcDamasceno/nornir-sot/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/pcDamasceno/nornir-sot/blob/main/LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 
 **Discover your network with [Nornir] and sync it into your source of truth.**
@@ -31,7 +31,7 @@ validate ─▶ collect ─▶ process ─▶ sync ─▶ report
 - **Pluggable at both ends**: add a vendor with a *collector* plugin, or a new
   target with a *sink* plugin. Both are written against a Pydantic contract and
   installed with `pip`, so you don't need to fork this project. See
-  [docs/plugins.md](docs/plugins.md).
+  [docs/plugins.md](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/plugins.md).
 - **Safe by default on re-runs**: it is idempotent, never overwrites
   hand-curated fields, and only creates cables when you ask
   (`--create-cables`).
@@ -52,7 +52,8 @@ validate ─▶ collect ─▶ process ─▶ sync ─▶ report
 
 ## Installation
 
-Requires Python ≥ 3.10 and SSH reachability to your devices' management IPs.
+Requires Python ≥ 3.10, SSH reachability to your devices' management IPs, and
+a NetBox API token with write permission (or an Infrahub one).
 
 ### From PyPI
 
@@ -61,18 +62,7 @@ pip install nornir-sot             # extras as below, e.g. "nornir-sot[web,infra
 ```
 
 `nornir-sot` reads `config.yaml`, `settings.yaml` and `inventory/` from the
-current directory. Start from the samples in [`nornir_sot/`](nornir_sot/).
-
-### Docker image
-
-```bash
-docker pull ghcr.io/pcdamasceno/nornir-sot:latest
-docker run --rm --env-file .env \
-  -v "$PWD/settings.yaml:/app/nornir_sot/settings.yaml:ro" \
-  -v "$PWD/config.yaml:/app/nornir_sot/config.yaml:ro" \
-  -v "$PWD/inventory:/app/nornir_sot/inventory:ro" \
-  ghcr.io/pcdamasceno/nornir-sot --hosts r1
-```
+current directory. Start from the samples in [`nornir_sot/`](https://github.com/pcDamasceno/nornir-sot/tree/main/nornir_sot).
 
 ### From source
 
@@ -114,11 +104,20 @@ Activate the environment in every new terminal (`source .venv/bin/activate`)
 before running `nornir-sot` or `nornir-sot-web`. Where this README says
 `uv run <command>`, run just `<command>`.
 
-See [docs/installation.md](docs/installation.md) for details.
-
 ### Docker
 
-You don't need Python or uv on the host. The container uses your
+A published image, with your own files mounted:
+
+```bash
+docker pull ghcr.io/pcdamasceno/nornir-sot:latest
+docker run --rm --env-file .env \
+  -v "$PWD/settings.yaml:/app/nornir_sot/settings.yaml:ro" \
+  -v "$PWD/config.yaml:/app/nornir_sot/config.yaml:ro" \
+  -v "$PWD/inventory:/app/nornir_sot/inventory:ro" \
+  ghcr.io/pcdamasceno/nornir-sot --hosts r1
+```
+
+Or build it from a checkout with Docker Compose. You don't need Python or uv on the host. The container uses your
 `nornir_sot/.env`, `settings.yaml`, `config.yaml` and `inventory/`, so you can
 edit them without rebuilding. Run logs are written to `nornir_sot/logs/`.
 
@@ -127,7 +126,7 @@ cp nornir_sot/.env.example nornir_sot/.env   # fill in NETBOX_TOKEN, DEVICE_*
 docker compose build
 
 # Same flags as the CLI. For example, this is the Docker form of
-# `uv run python3 discovery.py --from netbox --filter-site lab`:
+# `nornir-sot --from netbox --filter-site lab`:
 docker compose run --rm nornir-sot --from netbox --filter-site lab
 ```
 
@@ -306,7 +305,7 @@ writable, so what the page saves lands in your checkout.
 - **With the Vault engine, the vault's own token is kept in `.env`**
   (`VAULT_TOKEN`); only the other secrets move to the vault. The command line
   reads the same engine. See
-  [Secret engines](docs/running-nornir.md#secret-engines).
+  [Secret engines](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/running-nornir.md#secret-engines).
 - **A run started from the page is recorded under `nornir_sot/logs/ui_runs/`**
   and stays there until you delete it.
 
@@ -326,7 +325,11 @@ writable, so what the page saves lands in your checkout.
 | F5 BIG-IP | `f5` | `f5_tmsh` | f5 |
 | Linux | `linux` | | netmiko |
 
-A source's platform is matched to a group regardless of case. Anything else
+A source's platform is matched to a group regardless of case, with spaces, dots
+and hyphens read as `_`. Common slugs and display names are known too, such as
+`cisco-ios-xe`, `Cisco NX-OS`, `PAN-OS`, `F5 BIG-IP` and `Aruba AOS-CX` (the
+full list is `PLATFORM_ALIASES` in
+[`discovery.py`](https://github.com/pcDamasceno/nornir-sot/blob/main/nornir_sot/discovery.py)). Anything else
 can be mapped with `platform_map` in `settings.yaml` (see
 [Inventory sources](#inventory-sources)).
 
@@ -383,19 +386,18 @@ What is synced:
   as for the other NAPALM platforms.
 
 Need something else? A collector plugin is a single class; see
-[examples/nornir-sot-mikrotik](examples/nornir-sot-mikrotik) for a complete,
+[examples/nornir-sot-mikrotik](https://github.com/pcDamasceno/nornir-sot/tree/main/examples/nornir-sot-mikrotik) for a complete,
 installable MikroTik collector.
 
 ## Documentation
 
 | Guide | |
 |---|---|
-| [Installation](docs/installation.md) | Dependencies, credentials |
-| [Running the import](docs/running-nornir.md) | CLI flags, environment variables, operations, secret engines, web UI, output |
-| [Reference](nornir_sot/README.md) | Collectors, re-discovery and branching, cables, device types, primary IP selection, config precedence |
-| [Writing a plugin](docs/plugins.md) | Add a vendor (collector) or a source of truth (sink) |
-| [Infrahub](docs/infrahub.md) | The Infrahub sink and its YAML schema mapping |
-| [GitLab CI](docs/gitlab-ci.md) | Example pipeline to onboard devices on demand |
+| [Running the import](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/running-nornir.md) | CLI flags, environment variables, operations, secret engines, web UI, output |
+| [Reference](https://github.com/pcDamasceno/nornir-sot/blob/main/nornir_sot/README.md) | Collectors, re-discovery and branching, cables, device types, primary IP selection, config precedence |
+| [Writing a plugin](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/plugins.md) | Add a vendor (collector) or a source of truth (sink) |
+| [Infrahub](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/infrahub.md) | The Infrahub sink and its YAML schema mapping |
+| [GitLab CI](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/gitlab-ci.md) | Example pipeline to onboard devices on demand |
 
 ## Repository layout
 
@@ -436,18 +438,11 @@ ruff check .
 pytest
 ```
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Releasing
-
-Bump `version` in `pyproject.toml`, commit, then tag it:
-`git tag v0.2.0 && git push origin v0.2.0`. After CI passes,
-[release.yml](.github/workflows/release.yml) publishes to PyPI and pushes
-`ghcr.io/pcdamasceno/nornir-sot:<version>` and `:latest`.
+Contributions are welcome. See [CONTRIBUTING.md](https://github.com/pcDamasceno/nornir-sot/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/pcDamasceno/nornir-sot/blob/main/LICENSE)
 
 [Nornir]: https://github.com/nornir-automation/nornir
 [NetBox]: https://netbox.dev

@@ -15,7 +15,7 @@ export INFRAHUB_API_TOKEN='your-token'
 export INFRAHUB_BRANCH=discovery-review
 export INFRAHUB_MAPPING="$PWD/examples/infrahub/mapping.yaml"
 cd nornir_sot
-uv run python discovery.py
+nornir-sot
 ```
 
 Create the branch in Infrahub first. `main` is the default if no branch is set.

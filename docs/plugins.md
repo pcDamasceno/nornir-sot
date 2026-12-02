@@ -318,15 +318,15 @@ from nornir_sot.plugins import Sink, SyncContext
 from nornir_sot.schemas import SyncReport
 
 
-class InfrahubSink(Sink):
-    name = "infrahub"                 # --sink infrahub
-    description = "Infrahub over GraphQL"
+class CmdbSink(Sink):
+    name = "cmdb"                     # --sink cmdb
+    description = "Our CMDB over its REST API"
 
     def open(self) -> None:
         # Connect, authenticate, make sure the schema exists. Once per run.
         # Raising here aborts the run, which is right: discovering a whole
         # inventory into a target that cannot accept it is wasted work.
-        self.client = InfrahubClient(address=self.settings["infrahub_url"])
+        self.client = CmdbClient(url=self.settings["cmdb_url"])
 
     def sync(self, ctx: SyncContext) -> SyncReport:
         report = SyncReport(sink=self.name)
@@ -413,14 +413,14 @@ mikrotik = "nornir_sot_mikrotik.collector:MikroTikCollector"
 
 # ...or, for a sink:
 [project.entry-points."nornir_sot.sinks"]
-infrahub = "nornir_sot_infrahub.sink:InfrahubSink"
+cmdb = "nornir_sot_cmdb.sink:CmdbSink"
 ```
 
 Then:
 
 ```bash
 pip install nornir-sot-mikrotik
-python discovery.py --list-plugins        # confirm it is actually installed
+nornir-sot --list-plugins        # confirm it is actually installed
 ```
 
 A plugin that fails to import is logged and skipped, never fatal — one broken
@@ -480,7 +480,9 @@ Neither contract needs a device or a NetBox to exercise. Build the facts your
 parser would produce and push them through the real pipeline:
 
 ```python
+from nornir_sot.schemas import CollectedFacts, DeviceFacts, InterfaceFacts
 from nornir_sot.tasks.process import process_facts
+
 
 def test_normalizes():
     facts = CollectedFacts(

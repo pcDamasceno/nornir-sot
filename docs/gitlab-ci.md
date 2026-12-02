@@ -20,16 +20,18 @@ Set these as **masked** CI/CD variables (Settings → CI/CD → Variables):
 
 ## Onboarding a new device
 
-Run a pipeline (web UI → *Run pipeline*, a trigger token, or the API) with:
+Run a pipeline (web UI → *Run pipeline*, a trigger token, or the API) with these
+**inputs** (declared in the file's `spec:` header; CI/CD variables of the same
+name are not read for this job):
 
-| Variable          | Required | Example       |
+| Input             | Required | Example       |
 |-------------------|----------|---------------|
-| `DEVICE_NAME`     | yes      | `r9`          |
-| `DEVICE_IP`       | yes      | `172.20.20.19`|
-| `DEVICE_PLATFORM` | no (default `ios`) | `ios` \| `eos` \| `iosxr` \| `nxos` |
-| `SITE_NAME`       | no       | `lab`         |
-| `DEVICE_ROLE`     | no       | `core-router` |
-| `COLLECTOR`       | no       | `napalm` \| `scrapli` |
+| `device_name`     | yes      | `r9`          |
+| `device_ip`       | yes      | `192.0.2.19`  |
+| `device_platform` | no (default `ios`) | a group in `inventory/groups.yaml`, from the `options:` list in `spec:` |
+| `site_name`       | no       | `lab`         |
+| `device_role`     | no       | `core-router` |
+| `collector`       | no       | `napalm` \| `scrapli` \| `netmiko` |
 
 API example:
 
@@ -37,23 +39,32 @@ API example:
 curl -X POST \
   -F "token=$TRIGGER_TOKEN" \
   -F "ref=main" \
-  -F "variables[DEVICE_NAME]=r9" \
-  -F "variables[DEVICE_IP]=172.20.20.19" \
-  -F "variables[DEVICE_PLATFORM]=ios" \
-  -F "variables[SITE_NAME]=lab" \
-  -F "variables[DEVICE_ROLE]=core-router" \
+  -F "inputs[device_name]=r9" \
+  -F "inputs[device_ip]=192.0.2.19" \
+  -F "inputs[device_platform]=ios" \
+  -F "inputs[site_name]=lab" \
+  -F "inputs[device_role]=core-router" \
   "https://gitlab.example.com/api/v4/projects/<project-id>/trigger/pipeline"
 ```
 
 (Create the trigger token under Settings → CI/CD → Pipeline trigger tokens.)
 
+## Re-discovering devices already in NetBox
+
+Set any of the `filter_site`, `filter_location`, `filter_platform` or
+`filter_device` inputs (space-separated lists), or the `FILTER_*` CI/CD variables
+of the same name, for example `-F "inputs[filter_site]=emea"`. `from_netbox=true`
+with no filter re-discovers every device in NetBox. `netbox_branch` writes into a
+netbox-branching branch instead of main.
+
 ## Jobs
 
 | Job | When | What it does |
 |-----|------|--------------|
-| `lint` | every push / MR | byte-compiles `nornir_sot/`, validates all YAML, smoke-tests the CLI |
-| `import:new-device` | pipeline has `DEVICE_NAME` + `DEVICE_IP` | imports that one device |
+| `lint` | every push / MR | byte-compiles `nornir_sot/`, validates all YAML, runs pytest and ruff, smoke-tests the CLI |
+| `import:new-device` | `device_name` + `device_ip` inputs set | imports that one device |
+| `rediscover:from-netbox` | any filter input / variable, or manual on the default branch | re-discovers NetBox devices (`--from netbox`) |
 | `import:all-devices` | manual, default branch | re-imports the whole static inventory |
 
-Both import jobs upload the discovery reports (`discovery_output/`) as
+The import jobs upload the discovery reports (`discovery_output/`) as
 artifacts, kept for one week, even when the job fails.

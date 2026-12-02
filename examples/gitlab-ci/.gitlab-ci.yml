@@ -14,7 +14,7 @@
 #        -F "token=$TRIGGER_TOKEN" \
 #        -F "ref=main" \
 #        -F "inputs[device_name]=pe-emea-01" \
-#        -F "inputs[device_ip]=172.20.20.11" \
+#        -F "inputs[device_ip]=192.0.2.11" \
 #        -F "inputs[device_platform]=ios" \
 #        -F "inputs[site_name]=lab" \
 #        -F "inputs[device_role]=edge" \
@@ -26,7 +26,7 @@
 #        -H "PRIVATE-TOKEN: $GITLAB_PAT" \
 #        -H "Content-Type: application/json" \
 #        -d '{"ref":"main","inputs":{"device_name":"pe-emea-01",
-#             "device_ip":"172.20.20.11","device_platform":"ios",
+#             "device_ip":"192.0.2.11","device_platform":"ios",
 #             "site_name":"lab","device_role":"edge"}}' \
 #        "https://gitlab.example.com/api/v4/projects/<project-id>/pipeline"
 #

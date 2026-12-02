@@ -6,16 +6,17 @@ syncs sites, devices, interfaces, IPs and LLDP cables into NetBox or Infrahub.
 ## Quick start
 
 Dependencies are declared in the repo-root `pyproject.toml` and locked in
-`uv.lock`, installed with [uv](https://docs.astral.sh/uv/). Run `discovery.py`
+`uv.lock`, installed with [uv](https://docs.astral.sh/uv/). Run `nornir-sot`
 from this directory — it resolves `config.yaml` and `inventory/` relative to
-the cwd.
+the cwd. Commands here assume the project's virtual environment is active;
+otherwise prefix them with `uv run`.
 
 ```bash
-uv sync                                              # from the repo root
+uv sync                              # from the repo root
 cd nornir_sot
-uv run python discovery.py                           # full inventory (inventory/hosts.yaml)
-uv run python discovery.py --hosts pe-emea-01        # subset of the inventory
-uv run python discovery.py --site-name lab --debug
+nornir-sot                           # full inventory (inventory/hosts.yaml)
+nornir-sot --hosts pe-emea-01        # subset of the inventory
+nornir-sot --site-name lab --debug
 ```
 
 ## Collectors
@@ -135,7 +136,7 @@ whichever of `interfaces_ip` / `neighbors` it has) in
 group in `inventory/groups.yaml`.
 
 ```bash
-python discovery.py --list-plugins     # what is installed, built-in or not
+nornir-sot --list-plugins     # what is installed, built-in or not
 ```
 
 A collector that declares the platforms it claims is selected automatically for
@@ -157,8 +158,8 @@ Where a run writes its results. Two are shipped: `netbox` (the default) and
 `infrahub` (optional extra, see [docs/infrahub.md](../docs/infrahub.md)).
 
 ```bash
-python discovery.py --sink netbox         # or SINK=netbox, or sink: in settings.yaml
-python discovery.py --sink infrahub       # needs: uv sync --extra infrahub
+nornir-sot --sink netbox         # or SINK=netbox, or sink: in settings.yaml
+nornir-sot --sink infrahub       # needs: uv sync --extra infrahub
 ```
 
 A sink owns its own connection, creates whatever schema it needs once per run
@@ -200,12 +201,14 @@ DiscoveryResult.model_validate_json(text)
 ## Importing a single new device (no inventory edit needed)
 
 ```bash
-uv run python discovery.py \
+# --device-platform: any group in inventory/groups.yaml (or a name it accepts)
+# --site-name, --device-role: optional, default from settings.yaml
+nornir-sot \
   --device-name r9 \
-  --device-ip 172.20.20.19 \
-  --device-platform ios \      # ios | eos | iosxr | nxos | srlinux | linux | paloalto | f5 (inventory/groups.yaml)
-  --site-name lab \            # optional: NetBox site (default: settings.yaml)
-  --device-role core-router    # optional: NetBox device role (default: settings.yaml)
+  --device-ip 192.0.2.19 \
+  --device-platform ios \
+  --site-name lab \
+  --device-role core-router
 ```
 
 Site and role are created in NetBox if they don't exist yet.
@@ -216,36 +219,36 @@ to just that device.
 
 ## Re-discovering devices already in NetBox
 
-`--from-netbox` sources the inventory from NetBox instead of
+`--from netbox` sources the inventory from NetBox instead of
 `inventory/hosts.yaml`. Each device is reached at its **NetBox primary IP** and
-slotted into the platform group (`ios`/`eos`/`iosxr`/`nxos`/`srlinux`/`linux`/`paloalto`/`f5`) matching
+slotted into the `inventory/groups.yaml` group matching
 its NetBox platform, so it inherits that group's connection options and collector
 exactly like a static host — `inventory/groups.yaml` and `inventory/defaults.yaml`
 still supply those. (The stock `NetBoxInventory2` plugin isn't used because it
 invents `platform__<slug>` groups that carry none of that.)
 
 ```bash
-uv run python discovery.py --from-netbox                    # every device in NetBox
-uv run python discovery.py --filter-site emea               # any --filter-* implies --from-netbox
-uv run python discovery.py --filter-platform eos ios
-uv run python discovery.py --filter-device pe-emea-01 pe-emea-02
-uv run python discovery.py --filter-location rack-a1
+nornir-sot --from netbox                    # every device in NetBox
+nornir-sot --filter-site emea               # any --filter-* implies --from netbox
+nornir-sot --filter-platform eos ios
+nornir-sot --filter-device pe-emea-01 pe-emea-02
+nornir-sot --filter-location rack-a1
 ```
 
 Filters map straight to the NetBox device API. Different `--filter-*` kinds are
 **AND**-ed; multiple values within one kind are **OR**-ed (`--filter-platform eos
 ios` matches eos *or* ios). `--filter-device` is a case-insensitive exact name
-match. Any `--filter-*` implies `--from-netbox`.
+match. Any `--filter-*` implies `--from netbox`.
 
 A device with no primary IP (unreachable) or a platform that maps to no inventory
 group (uncollectable) is skipped with a warning. A slug spelled like a driver
 platform that one group's `connection_options` already name (`cisco_iosxe`,
 `cisco_ios`, `arista_eos`, `nxos_ssh`) lands in that group by itself. Any other
 slug that does not match an inventory group name can be bridged with an optional
-`netbox_platform_map` in `settings.yaml`:
+`platform_map` in `settings.yaml`:
 
 ```yaml
-netbox_platform_map:
+platform_map:
   cisco-ios-xe: ios
   arista-eos: eos
 ```
@@ -258,13 +261,13 @@ default: NAPALM calculates and prints the candidate diff but does not commit it.
 
 ```bash
 # Preview the rendered configs for devices tagged "monitoring"
-uv run python push_config.py --filter-tag monitoring
+nornir-sot-push --filter-tag monitoring
 
 # Preview one device using replacement semantics
-uv run python push_config.py --filter-device pe-emea-01 --replace
+nornir-sot-push --filter-device pe-emea-01 --replace
 
 # Commit the rendered configs (merge is the default strategy)
-uv run python push_config.py --filter-tag monitoring --apply
+nornir-sot-push --filter-tag monitoring --apply
 ```
 
 The script supports the same site, location, platform and device filters as
@@ -282,14 +285,14 @@ inventory defaults exactly as they do for discovery.
 ## Discovering into a NetBox branch
 
 `--netbox-branch <name>` scopes the **entire run** — both the reads that source a
-`--from-netbox` inventory and the writes that sync results — to a NetBox branch
+`--from netbox` inventory and the writes that sync results — to a NetBox branch
 (the [netbox-branching](https://github.com/netboxlabs/netbox-branching) plugin)
 instead of committing straight to main. Nothing on main changes until you review
 the branch's diff and merge it in NetBox.
 
 ```bash
-uv run python discovery.py --from-netbox --netbox-branch rediscovery
-uv run python discovery.py --filter-site emea --netbox-branch rediscovery
+nornir-sot --from netbox --netbox-branch rediscovery
+nornir-sot --filter-site emea --netbox-branch rediscovery
 ```
 
 The branch must **already exist** in NetBox (create it under the Branching
@@ -297,7 +300,7 @@ plugin; a name that doesn't resolve fails the run before anything is collected).
 The run resolves the branch to its `schema_id` and pins the `X-NetBox-Branch`
 header on every API call, so a re-run reads the branch's own view (which equals
 main until it diverges) and writes back into it. It works with any run mode, but
-pairs most naturally with `--from-netbox` re-discovery: iterate against the
+pairs most naturally with `--from netbox` re-discovery: iterate against the
 branch, eyeball the diff, then merge.
 
 Also settable with `NETBOX_BRANCH` (CI) or `netbox_branch` in `settings.yaml`.
@@ -323,6 +326,7 @@ Omit it entirely to keep the previous behaviour of writing directly to main.
 | `UPDATE_EXISTING`       | `update_existing`      | `true`/`false` (all parts), default on |
 | `SAVE_RAW_DATA`         | `save_raw_data`        | `true`/`false`               |
 | `DEBUG`                 | `debug`                | `true`/`false`               |
+| —                       | `operations`           | also `--operations`          |
 | `LOG_FILE`              | —                      | log file path; also `--log-file`; `AUTO` to auto-name |
 | `OUTPUT_FILE`           | —                      | run-report JSON path; also `--output-file`; `AUTO` to auto-name |
 | `DEVICE_USERNAME`       | —                      | overrides inventory defaults |
@@ -423,16 +427,16 @@ runs especially), add `--log-file` and/or dump the structured result with
 
 ```bash
 # Console + a timestamped log file under logs/
-uv run python discovery.py --from-netbox --filter-site nyc --log-file
+nornir-sot --from netbox --filter-site nyc --log-file
 
 # Log to an explicit file and write the run result as JSON
-uv run python discovery.py --from-netbox --filter-site nyc \
+nornir-sot --from netbox --filter-site nyc \
   --log-file logs/nyc.log --output-file logs/nyc.json
 
 # Give either flag alone to auto-name it under logs/:
 #   logs/discovery_run_<timestamp>.log
 #   logs/discovery_report_<timestamp>.json
-uv run python discovery.py --from-netbox --filter-site nyc -o
+nornir-sot --from netbox --filter-site nyc -o
 ```
 
 `--log-file` appends, so re-runs never truncate an earlier log. `--output-file`
@@ -450,27 +454,9 @@ auto-name under `logs/`:
 
 ```bash
 LOG_FILE=logs/nyc.log OUTPUT_FILE=AUTO \
-  uv run python discovery.py --from-netbox --filter-site nyc
+  nornir-sot --from netbox --filter-site nyc
 ```
 
 ## GitLab CI
 
-`examples/gitlab-ci/.gitlab-ci.yml` (copy it to your repo root) runs this import in CI. To onboard a new
-device, trigger a pipeline with variables:
-
-```bash
-curl -X POST \
-  -F "token=$TRIGGER_TOKEN" \
-  -F "ref=main" \
-  -F "variables[DEVICE_NAME]=r9" \
-  -F "variables[DEVICE_IP]=172.20.20.19" \
-  -F "variables[DEVICE_PLATFORM]=ios" \
-  -F "variables[SITE_NAME]=lab" \
-  -F "variables[DEVICE_ROLE]=core-router" \
-  "https://gitlab.example.com/api/v4/projects/<id>/trigger/pipeline"
-```
-
-Set `NETBOX_URL`, `NETBOX_TOKEN`, `DEVICE_USERNAME` and `DEVICE_PASSWORD`
-as masked CI/CD variables (Settings → CI/CD → Variables). Discovery
-reports are kept as pipeline artifacts. A manual `import:all-devices`
-job on the default branch re-imports the whole static inventory.
+See [docs/gitlab-ci.md](../docs/gitlab-ci.md).

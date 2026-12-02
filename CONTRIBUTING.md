@@ -18,6 +18,7 @@ welcome.
 uv sync --extra dev --extra infrahub
 uv run ruff check .
 uv run pytest
+npm --prefix frontend ci && npm --prefix frontend test   # the web UI
 ```
 
 The Infrahub live integration test (`tests/integration/`) skips itself unless
@@ -28,7 +29,8 @@ The Infrahub live integration test (`tests/integration/`) skips itself unless
 
 - Add or update tests for behaviour changes. Parser changes should come with a
   captured device output fixture.
-- Keep `ruff check .` clean and the suite green on Python 3.10+.
+- Keep `ruff check .` clean, the suite green on Python 3.10+, and the frontend
+  tests passing.
 - Update the relevant doc in `docs/` or `nornir_sot/README.md`.
 - **Never commit real credentials, tokens, hostnames or IPs.** Use
   `nornir_sot/.env` (git-ignored) for secrets. Use the `local/` directory or
@@ -40,3 +42,10 @@ The Infrahub live integration test (`tests/integration/`) skips itself unless
 
 Include the platform, the collector, the nornir-sot version, and the relevant
 part of the run log. Redact hostnames, IPs and credentials before posting.
+
+## Releasing (maintainers)
+
+Bump `version` in `pyproject.toml`, commit, then tag it:
+`git tag v0.2.0 && git push origin v0.2.0`. After CI passes,
+[release.yml](.github/workflows/release.yml) publishes to PyPI and pushes
+`ghcr.io/pcdamasceno/nornir-sot:<version>` and `:latest`.

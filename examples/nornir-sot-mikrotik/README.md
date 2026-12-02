@@ -6,7 +6,7 @@ writing your own vendor plugin.
 
 ```bash
 pip install -e .
-python discovery.py --list-plugins        # mikrotik should appear
+nornir-sot --list-plugins        # mikrotik should appear
 ```
 
 Add a host on `platform: routeros` to the inventory and it is collected by this
