@@ -79,6 +79,54 @@ export function RunsPage() {
           </table>
         </div>
       )}
+      <Schedule argv={runs[0]?.argv ?? []} />
     </section>
+  )
+}
+
+// Single-quoted for the shell; % escaped because cron turns a bare % into a newline.
+const shellQuote = (arg: string) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`)
+export const cronArgs = (argv: string[]) => argv.map(shellQuote).join(' ').replace(/%/g, '\\%')
+
+function Schedule({ argv }: { argv: string[] }) {
+  const args = cronArgs(argv) || '<options>'
+  const unit = argv.map(shellQuote).join(' ').replace(/%/g, '%%') || '<options>' // systemd expands %
+  return (
+    <details className="extra-options schedule">
+      <summary>Run on a schedule</summary>
+      <p>
+        The page has no scheduler of its own: a run is a command line plus <code>settings.yaml</code>, <code>config.yaml</code>,{' '}
+        <code>inventory/</code> and <code>.env</code>, so any scheduler can start it. The examples below use the options of{' '}
+        {argv.length ? 'your latest run' : 'a run (start one first, or replace <options>)'}. Replace <code>/path/to/nornir-sot</code>{' '}
+        with your checkout. A file picked in the page (such as a CSV) must still exist at that path.
+      </p>
+      <h3>cron, command line</h3>
+      <pre className="log">{`# crontab -e: every day at 02:00
+0 2 * * * cd /path/to/nornir-sot/nornir_sot && /path/to/nornir-sot/.venv/bin/nornir-sot ${args} >> logs/cron.log 2>&1`}</pre>
+      <h3>cron, Docker</h3>
+      <pre className="log">{`# crontab -e: every day at 02:00. -T: cron has no terminal.
+0 2 * * * cd /path/to/nornir-sot && docker compose run --rm -T nornir-sot ${args} >> nornir_sot/logs/cron.log 2>&1`}</pre>
+      <h3>systemd timer</h3>
+      <pre className="log">{`# /etc/systemd/system/nornir-sot.service
+[Service]
+Type=oneshot
+WorkingDirectory=/path/to/nornir-sot/nornir_sot
+ExecStart=/path/to/nornir-sot/.venv/bin/nornir-sot ${unit}
+
+# /etc/systemd/system/nornir-sot.timer
+[Timer]
+OnCalendar=*-*-* 02:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
+# then: sudo systemctl enable --now nornir-sot.timer
+# logs: journalctl -u nornir-sot`}</pre>
+      <p>
+        Scheduled runs do not appear under Runs: their output goes where you redirect it (<code>logs/cron.log</code> above). Settings and secrets saved here
+        apply to the next scheduled run.
+      </p>
+    </details>
   )
 }

@@ -199,3 +199,5 @@ input[type=file] { max-width: 100%; margin-top: .6rem; }
 .choice-card small { color: var(--muted); }
 .sink-check { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; border-top: 1px solid var(--line); padding-top: .9rem; }
 .sink-check .message { flex-basis: 100%; margin: .3rem 0 0; }
+.schedule .log { height: auto; margin-bottom: .8rem; }
+.schedule h3 { font-size: .9rem; margin: 1rem 0 .4rem; }

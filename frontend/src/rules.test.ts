@@ -13,6 +13,7 @@ vi.hoisted(() => {
 import type { Device, RunEvent } from './api'
 import { EMPTY, reduce } from './components/RunView'
 import { narrowed } from './pages/RunPage'
+import { cronArgs } from './pages/RunsPage'
 import { columnValues, guessColumns } from './components/OptionForm'
 
 const devices = ['r1', 'r2', 'r3'].map(name => ({ name }) as Device)
@@ -76,5 +77,13 @@ describe('guessColumns: a CSV header mapped onto --from-columns', () => {
     const chosen = guessColumns(['Name', 'Site', 'IP Address', 'Type'])
     expect(chosen).toEqual({ name: 'Name', ip: 'IP Address', platform: '' })
     expect(columnValues(chosen)).toEqual(['name=Name', 'ip=IP Address'])
+  })
+})
+
+describe('cronArgs', () => {
+  it('quotes for the shell and escapes % for cron', () => {
+    expect(cronArgs(['--hosts', 'r1', 'r2', '--filter-site', "Bob's lab", '--x', '50%'])).toBe(
+      "--hosts r1 r2 --filter-site 'Bob'\\''s lab' --x 50\\%",
+    )
   })
 })
