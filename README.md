@@ -61,6 +61,16 @@ a NetBox API token with write permission (or an Infrahub one).
 pip install nornir-sot             # extras as below, e.g. "nornir-sot[web,infrahub]"
 ```
 
+Or with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install nornir-sot                    # puts nornir-sot on your PATH
+uv tool install "nornir-sot[web,infrahub]"    # with extras
+uvx nornir-sot --help                         # or run it once without installing
+```
+
+Inside a uv project, add it as a dependency instead: `uv add nornir-sot`.
+
 `nornir-sot` reads `config.yaml`, `settings.yaml` and `inventory/` from the
 current directory. Start from the samples in [`nornir_sot/`](https://github.com/pcDamasceno/nornir-sot/tree/main/nornir_sot).
 
