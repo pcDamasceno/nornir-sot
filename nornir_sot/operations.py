@@ -138,6 +138,16 @@ def unwrap(exc: Exception) -> Exception:
     return exc
 
 
+def brief(exc: Exception) -> str:
+    """
+    One console-sized line for an exception. NAPALM's IOS-XR errors append the
+    whole XML request after "Original call was:", which is noise on the console.
+    """
+    text = str(exc).split("Original call was:")[0].strip()
+    first = text.splitlines()[0][:200] if text else ""
+    return f"{type(exc).__name__}: {first}" if first else type(exc).__name__
+
+
 def selected(ctx: CollectContext) -> list[type[Operation[CollectParams, CollectedFacts]]]:
     """The operations to run for this device, in order."""
     chosen = ctx.option("operations")

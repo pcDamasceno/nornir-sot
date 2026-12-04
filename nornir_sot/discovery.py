@@ -144,6 +144,16 @@ def _auto_path(kind: str, ext: str) -> str:
 _console = ProgressConsole()
 
 
+def _console_filter(record: logging.LogRecord) -> bool:
+    """Keep full error dumps in the log file only (see collect.py's file_only)."""
+    # napalm's IOS-XR driver logs every XML agent error, request and all, at
+    # ERROR before raising it; collect.py reports the same error in one line.
+    return not getattr(record, "file_only", False) and not record.name.startswith("napalm.pyIOSXR")
+
+
+_console.addFilter(_console_filter)
+
+
 def setup_logging(level: int, log_file: str | None = None) -> None:
     """
     Send logs to the console and, when log_file is given, also to that file so a
