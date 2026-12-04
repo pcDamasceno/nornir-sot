@@ -378,6 +378,8 @@ def sync_to_netbox(
             # Already owned in this VRF (configured twice / on another device):
             # a data condition, not a write failure, so it must not fail the host.
             stats.ip_addresses_duplicate += 1
+            vrf_name = ip.vrf if ip.vrf in vrf_by_name else f"default_{site_name}"
+            stats.duplicate_ips.append(f"{ip.address} on {ip.interface} (VRF {vrf_name})")
         else:
             stats.ip_addresses_failed += 1
 

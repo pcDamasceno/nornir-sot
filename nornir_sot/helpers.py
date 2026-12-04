@@ -8,6 +8,7 @@ looks the same no matter which collector produced it.
 
 from __future__ import annotations
 
+import copy
 import logging
 import os
 import re
@@ -282,7 +283,10 @@ class ColorFormatter(logging.Formatter):
     HOST_TAG = re.compile(r"^\[([^\]]+)\]")
 
     def format(self, record: logging.LogRecord) -> str:
-        record = logging.makeLogRecord(record.__dict__)  # the file handler must still see plain text
+        # A copy: the file handler must still see plain text. copy.copy, not
+        # logging.makeLogRecord: pyATS (behind Genie) installs a record factory
+        # that cannot build the empty record makeLogRecord starts from.
+        record = copy.copy(record)
         name = self.LEVELS.get(record.levelno)
         if name:
             record.levelname = color(record.levelname, name, True)

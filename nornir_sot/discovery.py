@@ -91,6 +91,7 @@ import yaml
 from nornir import InitNornir
 from nornir.core.inventory import Host, ParentGroups
 from nornir.core.task import PartialResult, Result, Task
+from scrapli.settings import Settings as scrapli_settings
 
 from nornir_sot.helpers import ColorFormatter, ProgressConsole, use_color
 from nornir_sot.netbox_client import NetboxClient
@@ -178,6 +179,9 @@ def setup_logging(level: int, log_file: str | None = None) -> None:
         # here -- discovery's own "CDP via Scrapli (…)" line and VRF counts
         # already report what landed -- so keep scrapli quiet unless it errors.
         logging.getLogger("scrapli").setLevel(logging.ERROR)
+        # scrapli also raises that banner as a Python warning, which is written
+        # straight to the terminal, over the progress bar.
+        scrapli_settings.SUPPRESS_USER_WARNINGS = True
         # pyeapi (NAPALM's EOS transport) logs a full traceback at ERROR for every
         # socket error and then re-raises it as pyeapi ConnectionError, which
         # collect.py catches and reports in one line. Without this, a single eAPI
@@ -884,7 +888,10 @@ def discover_device(
     if stats.ip_addresses_duplicate:
         logger.warning(
             f"[{hostname}] {stats.ip_addresses_duplicate} duplicate IP(s) skipped "
-            f"(already present in their VRF); device otherwise synced"
+            f"(already present in their VRF)"
+            # A sink that only counts them names none.
+            + (f": {', '.join(stats.duplicate_ips)}" if stats.duplicate_ips else "")
+            + "; device otherwise synced"
         )
 
     return Result(host=host, result={"data": data, "stats": stats})

@@ -281,6 +281,14 @@ def test_report_separates_created_from_existing(nb):
     assert (report.ip_addresses_created, report.ip_addresses_existing) == (1, 1)
 
 
+def test_a_duplicate_ip_is_named_in_the_report(nb):
+    set_ips(nb)
+    nb.nb.ipam.ip_addresses.create.side_effect = Exception("Duplicate IP address found in VRF: 10.0.0.1/24")
+    report = run(nb, ips={"GigabitEthernet0": ["10.0.0.1"]})
+    assert report.succeeded and report.ip_addresses_duplicate == 1
+    assert report.duplicate_ips == ["10.0.0.1/24 on GigabitEthernet0 (VRF default_lab)"]
+
+
 def test_new_device_is_reported_created(nb):
     set_ips(nb)
     nb.nb.dcim.devices.filter.return_value = []

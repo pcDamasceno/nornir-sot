@@ -72,6 +72,7 @@ cd nornir-sot
 uv sync                      # or, without uv, see "With pip" below
 uv sync --extra infrahub     # optional: the Infrahub sink
 uv sync --extra aruba --extra huawei   # optional: HPE Aruba CX and Huawei NAPALM drivers
+uv sync --extra genie        # optional: Genie parsers for the Scrapli collector (not on Windows)
 ```
 
 ### With pip

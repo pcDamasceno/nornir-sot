@@ -121,7 +121,7 @@ def test_log_lines_are_written_above_the_bars():
 
     console = ProgressConsole(Terminal())
     console.progress(["R1 [#-]", "TOTAL [--]"])
-    console.emit(logging.makeLogRecord({"msg": "hello"}))
+    console.emit(logging.LogRecord("t", logging.INFO, "", 0, "hello", (), None))
     block = "R1 [#-]\nTOTAL [--]"
     # Drawn; then erased (up one row, clear down), the record, and drawn again.
     assert console.stream.getvalue() == block + "\r\033[1A\033[J" + "hello\n" + block
@@ -130,7 +130,7 @@ def test_log_lines_are_written_above_the_bars():
 
     piped = ProgressConsole(io.StringIO())
     piped.progress(["R1 [#-]"])
-    piped.emit(logging.makeLogRecord({"msg": "hello"}))
+    piped.emit(logging.LogRecord("t", logging.INFO, "", 0, "hello", (), None))
     assert piped.stream.getvalue() == "hello\n"
 
 

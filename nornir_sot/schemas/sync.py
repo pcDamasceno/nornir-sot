@@ -37,6 +37,8 @@ class SyncReport(DiscoverySchema):
     # device (configured twice, or owned elsewhere), not a sync failure -- it is
     # counted separately so it can be surfaced without failing the run.
     ip_addresses_duplicate: int = 0
+    # Which ones, for the run log: "10.0.0.1/24 on Ethernet1 (VRF default_lab)".
+    duplicate_ips: list[str] = Field(default_factory=list)
     ip_addresses_deleted: int = 0
 
     cables_created: int = 0

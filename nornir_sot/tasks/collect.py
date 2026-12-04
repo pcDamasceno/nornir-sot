@@ -672,10 +672,16 @@ def _convert_facts(parsed: Any, parser: str, platform: str) -> dict[str, Any]:
         hardware = ver.get("hardware", "")
         if isinstance(hardware, list):
             hardware = hardware[0] if hardware else ""
+        # Chassis first: on IOS-XE Genie's "platform" is the software family
+        # ("Virtual XE", "Catalyst L3 Switch"), the model is in "chassis".
         facts["model"] = (
-            ver.get("platform", "") or ver.get("chassis", "") or hardware or "Unknown"
+            ver.get("chassis", "") or ver.get("platform", "") or hardware or "Unknown"
         )
-        serials = ver.get("processor_board_id", "") or ver.get("serial_number", "")
+        serials = (
+            ver.get("chassis_sn", "")
+            or ver.get("processor_board_id", "")
+            or ver.get("serial_number", "")
+        )
         if isinstance(serials, list):
             serials = serials[0] if serials else ""
         facts["serial_number"] = serials or ""
