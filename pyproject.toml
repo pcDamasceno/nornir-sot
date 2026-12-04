@@ -34,9 +34,7 @@ classifiers = [
 dependencies = [
     # Nornir.stream() arrived in the 3.7 pre-releases.
     "nornir>=3.7.0b1",
-    "nornir-jinja2>=0.2.0",
     "nornir-napalm>=0.4.0",
-    "nornir-netbox>=0.3.0",
     "nornir-scrapli>=2024.1.30",
     "nornir-utils>=0.2.0",
     "napalm>=4.0.0",

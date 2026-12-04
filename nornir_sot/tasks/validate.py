@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import logging
 import re
-import sys
 
 from nornir_sot.netbox_client import NetboxClient
 from nornir_sot.operations import OPERATION_NAMES
@@ -74,7 +73,7 @@ def validate_netbox_connection(settings: dict) -> bool:
     return nb.test_connection()
 
 
-def run_validation(settings: dict, nr, *, exit_on_failure: bool = True) -> bool:
+def run_validation(settings: dict, nr) -> bool:
     """
     Full pre-flight validation (mirrors validate.yml).
     Returns True if everything passes.
@@ -100,8 +99,6 @@ def run_validation(settings: dict, nr, *, exit_on_failure: bool = True) -> bool:
         logger.error("Validation failed:")
         for err in all_errors:
             logger.error(f"  - {err}")
-        if exit_on_failure:
-            sys.exit(1)
         return False
 
     # Summary

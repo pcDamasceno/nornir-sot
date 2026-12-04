@@ -19,8 +19,6 @@ fork them, so a fix to the parsing reaches every caller.
 
 from __future__ import annotations
 
-from typing import Any
-
 from nornir_sot.tasks.collect import (
     _convert_cdp,
     _convert_facts,
@@ -48,83 +46,15 @@ __all__ = [
 ]
 
 
-def send(task: Any, command: str, expect_string: str | None = None) -> str:
-    """
-    Run a command and return its raw output.
+# The implementations themselves, under their public names.
+send = _send  # (task, command, expect_string=None) -> raw output
+send_textfsm = _send_textfsm  # same, parsed by ntc-templates: rows keyed in uppercase, [] if none
+prompt_hostname = _prompt_hostname  # 'RP/0/RP0/CPU0:core-rtr01#' -> 'core-rtr01', "" if unreadable
+ensure_net_textfsm = _ensure_net_textfsm  # point netmiko at ntc-templates; idempotent
 
-    `expect_string` overrides netmiko's prompt auto-detection, which is
-    unreliable against a shell whose prompt changes (a dynamic PS1, a device
-    that decorates its prompt with mode or licence state).
-    """
-    return _send(task, command, expect_string)
-
-
-def send_textfsm(
-    task: Any, command: str, expect_string: str | None = None
-) -> list[dict[str, Any]]:
-    """
-    Run a command and return the rows ntc-templates parsed out of it, keyed by
-    the template's uppercase value names.
-
-    Netmiko hands back the raw string when no template matches or nothing parses
-    -- including protocol-disabled banners like '% LLDP is not enabled'. That is
-    collapsed to `[]`, so a caller can treat "no rows" as "nothing to report"
-    without having to type-check the result.
-    """
-    return _send_textfsm(task, command, expect_string)
-
-
-def prompt_hostname(task: Any) -> str:
-    """
-    The hostname the CLI prompt carries, with its terminator stripped:
-    'RP/0/RP0/CPU0:core-rtr01#' → 'core-rtr01', 'pe-emea-01#' → 'pe-emea-01'.
-
-    For the platforms whose 'show version' does not report one. Returns "" if
-    the prompt cannot be read.
-    """
-    return _prompt_hostname(task)
-
-
-def ensure_net_textfsm() -> None:
-    """
-    Point netmiko at the installed ntc-templates through NET_TEXTFSM.
-
-    Without it netmiko locates the template directory through an
-    importlib.resources call that several Python versions reject, which surfaces
-    as "path() got an unexpected keyword argument 'package'" the moment a
-    command is parsed. A user-provided NET_TEXTFSM always wins. Idempotent; the
-    built-in collectors call it before their first parse.
-    """
-    _ensure_net_textfsm()
-
-
-# ── Row converters ───────────────────────────────────────────────────
-#
-# Rows as ntc-templates (or Genie) produced them, in the shape the contract
-# wants. `parser` is "textfsm" or "genie"; `platform` selects the per-platform
-# field spellings, which differ between templates for the same fact.
-
-
-def convert_facts(rows: Any, parser: str, platform: str) -> dict[str, Any]:
-    """Parsed 'show version'-style rows → the fields of `DeviceFacts`."""
-    return _convert_facts(rows, parser, platform)
-
-
-def convert_interfaces(rows: Any, parser: str) -> dict[str, Any]:
-    """Parsed 'show interfaces' rows → {name: fields of `InterfaceFacts`}."""
-    return _convert_interfaces(rows, parser)
-
-
-def convert_interfaces_ip(rows: Any, parser: str) -> dict[str, Any]:
-    """Parsed 'show ip interface' rows → {name: fields of `InterfaceAddressFacts`}."""
-    return _convert_interfaces_ip(rows, parser)
-
-
-def convert_lldp(rows: Any, parser: str) -> tuple[dict[str, list], dict[str, list]]:
-    """Parsed LLDP rows → (lldp_neighbors, lldp_neighbors_detail)."""
-    return _convert_lldp(rows, parser)
-
-
-def convert_cdp(rows: Any, parser: str) -> tuple[dict[str, list], dict[str, list]]:
-    """Parsed CDP rows → the same pair of structures as `convert_lldp`."""
-    return _convert_cdp(rows, parser)
+# Row converters: parsed rows ("textfsm" or "genie") in the shape the contract wants.
+convert_facts = _convert_facts  # (rows, parser, platform) -> fields of DeviceFacts
+convert_interfaces = _convert_interfaces  # (rows, parser) -> {name: fields of InterfaceFacts}
+convert_interfaces_ip = _convert_interfaces_ip  # (rows, parser) -> {name: InterfaceAddressFacts}
+convert_lldp = _convert_lldp  # (rows, parser) -> (lldp_neighbors, lldp_neighbors_detail)
+convert_cdp = _convert_cdp  # (rows, parser) -> the same pair, from CDP

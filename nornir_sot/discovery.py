@@ -914,7 +914,7 @@ def _bar(fraction: float) -> str:
 
 def run_with_progress(nr, task, durations: dict[str, float], on_event=None, **kwargs):
     """
-    nr.run(), logging each host as it finishes; leaving early cancels queued hosts.
+    nr.run(), logging each host as it finishes; an interrupt cancels queued hosts.
     Fills `durations` with the seconds each host took, failed ones included.
 
     A generator task reports its steps as PartialResults. On a terminal they are
@@ -972,6 +972,12 @@ def run_with_progress(nr, task, durations: dict[str, float], on_event=None, **kw
                         f"{len(running)} running" + (f", {failed} failed" if failed else "")
                     ]
                 )
+        except KeyboardInterrupt:
+            # Ctrl-C, or Stop in the web UI. Hosts not yet started come back as
+            # failed ("cancelled before it started"), so the caller still closes
+            # its sink, reports what was written and exits non-zero.
+            logger.warning("Interrupted: letting the running hosts finish, skipping the rest")
+            stream.cancel()
         finally:
             _console.progress([])
         return stream.result()
@@ -1226,7 +1232,8 @@ def main():
     if args.output_file == "AUTO":
         args.output_file = _auto_path("report", "json")
 
-    log_level = logging.DEBUG if args.debug else logging.INFO
+    debug = args.debug or _env_bool(os.environ.get("DEBUG", ""))
+    log_level = logging.DEBUG if debug else logging.INFO
     setup_logging(log_level, args.log_file)
     if env_loaded:
         logger.debug(f"Loaded {env_loaded} variable(s) from {ENV_FILE}")

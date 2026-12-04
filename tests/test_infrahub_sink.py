@@ -104,6 +104,20 @@ def test_relationship_resolves_in_selected_branch():
     assert all(call.kwargs["branch"] == "test" for call in obj.client.get.call_args_list)
 
 
+def test_a_related_object_is_looked_up_once_per_device():
+    device = {"kind": "CustomRouter", "filters": {"name__value": {"source": "result.device_name"}}}
+    obj = sink(config(
+        name="interfaces", collection="interfaces", kind="CustomInterface",
+        identity={"name__value": {"source": "item.name"}},
+        attributes={"name": {"source": "item.name"}},
+        relationships={"device": device},
+    ))
+    result = DiscoveryResult(device_name="R1", interfaces=[{"name": f"Ethernet{n}"} for n in range(3)])
+    assert obj.sync(SyncContext(result=result)).succeeded
+    kinds = [call.kwargs["kind"] for call in obj.client.get.call_args_list]
+    assert kinds.count("CustomRouter") == 1 and kinds.count("CustomInterface") == 3
+
+
 def test_missing_relationship_fails_without_creation():
     obj = sink(config(relationships={"site": {"kind": "CustomSite", "filters": {"name__value": {"value": "lab"}}}}))
     obj.client.get.return_value = None

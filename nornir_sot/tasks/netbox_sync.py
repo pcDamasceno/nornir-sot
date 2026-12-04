@@ -214,7 +214,9 @@ def sync_to_netbox(
 
     # Stamp/update the configured custom fields (e.g. last_synced_at) on the
     # device now that it exists. Definitions were ensured once before the run.
-    _apply_custom_fields(nb, device, data, settings, start_time, hostname)
+    # A create-only run (--no-update-existing) stamps only a device it created.
+    if update_existing or stats.device_created:
+        _apply_custom_fields(nb, device, data, settings, start_time, hostname)
 
     # ── 3. Create VRFs, then interfaces that carry them ──────────────
     tenant = settings.get("tenant", "default")

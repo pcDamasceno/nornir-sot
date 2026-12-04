@@ -14,6 +14,7 @@ from nornir_sot.helpers import extract_interface_type
 from nornir_sot.netbox_client import _HTTP_TIMEOUT, NetboxClient, _build_http_session, _Retry
 from nornir_sot.plugins import CollectContext
 from nornir_sot.push_config import build_parser
+from nornir_sot.sinks.netbox import NetBoxSink
 from nornir_sot.tasks.collect import _convert_interfaces, _convert_interfaces_ip
 from nornir_sot.tasks.netbox_sync import sync_to_netbox, update_parts
 from nornir_sot.tasks.process import process_napalm_data
@@ -232,6 +233,42 @@ def test_group_credentials_from_environment(monkeypatch):
     nr.inventory.defaults, nr.inventory.groups = Defaults(), {"f5": Group("f5")}
     apply_env_credentials(nr)
     assert (nr.inventory.defaults.password, nr.inventory.groups["f5"].password) == ("d", "g")
+
+
+def test_genie_addresses_keep_their_ip_and_are_not_pruned(nb):
+    # Genie keys an address "ip/len". Read as the address itself it was rejected
+    # downstream, and the "complete" family then had every NetBox IP deleted.
+    genie = {"GigabitEthernet0": {"ipv4": {"10.0.0.1/24": {"ip": "10.0.0.1", "prefix_length": "24"}}}}
+    parsed = _convert_interfaces_ip(genie, "genie")
+    assert parsed == {"GigabitEthernet0": {"ipv4": {"10.0.0.1": {"prefix_length": "24"}}}}
+    kept = ip_record("10.0.0.1/24", 1)
+    set_ips(nb, kept)
+    report = run(nb, complete=["ipv4"], interfaces_ip=parsed)
+    assert (report.ip_addresses_existing, report.ip_addresses_deleted) == (1, 0)
+    kept.delete.assert_not_called()
+
+
+def test_create_only_run_leaves_an_existing_device_alone(nb):
+    settings = {
+        "update_existing": False,
+        "custom_fields": [{"name": "last_synced_at", "source": "sync_time"}],
+    }
+    device = record("R1", id=9, serial="", custom_fields={}, status=MagicMock(value="active"))
+    set_ips(nb)
+    nb.nb.dcim.devices.filter.return_value = [device]
+    run(nb, settings=settings)
+    sink = NetBoxSink(settings, client=nb)
+    sink.mark_unreachable("R1")
+    device.status.value = "failed"
+    sink.mark_reachable("R1")
+    device.update.assert_not_called()
+
+    # The same run with updates on stamps the field and flags the device.
+    run(nb, settings={**settings, "update_existing": True})
+    NetBoxSink({}, client=nb).mark_reachable("R1")
+    assert [call.args[0] for call in device.update.call_args_list][-2:] == [
+        {"custom_fields": {"last_synced_at": "t"}}, {"status": "active"},
+    ]
 
 
 def test_report_separates_created_from_existing(nb):

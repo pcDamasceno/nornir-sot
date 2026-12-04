@@ -680,14 +680,6 @@ def _convert_facts(parsed: Any, parser: str, platform: str) -> dict[str, Any]:
             serials = serials[0] if serials else ""
         facts["serial_number"] = serials or ""
 
-        # Vendor from platform
-        if "ios" in platform or "nx" in platform:
-            facts["vendor"] = "Cisco"
-        elif "eos" in platform:
-            facts["vendor"] = "Arista"
-        elif "junos" in platform:
-            facts["vendor"] = "Juniper"
-
     elif parser == "textfsm" and isinstance(parsed, list) and parsed:
         row = parsed[0]
         # Field names vary by platform: hostname HOSTNAME (ios/nxos; Arista's
@@ -700,13 +692,6 @@ def _convert_facts(parsed: Any, parser: str, platform: str) -> dict[str, Any]:
         facts["os_version"] = _first(row, "VERSION", "OS", "IMAGE")
         facts["model"] = _first(row, "HARDWARE", "PLATFORM", "MODEL") or "Unknown"
         facts["serial_number"] = _first(row, "SERIAL", "SERIAL_NUMBER")
-
-        if "ios" in platform or "nx" in platform:
-            facts["vendor"] = "Cisco"
-        elif "eos" in platform:
-            facts["vendor"] = "Arista"
-        elif "junos" in platform:
-            facts["vendor"] = "Juniper"
 
     return facts
 
@@ -770,19 +755,20 @@ def _convert_interfaces_ip(parsed: Any, parser: str) -> dict[str, Any]:
     interfaces_ip: dict[str, Any] = {}
 
     if parser == "genie" and isinstance(parsed, dict):
-        # Genie show ip interface: {"GigabitEthernet0/0": {"ipv4": {"10.0.0.1": {"prefix_length": 24}}}}
+        # Genie show ip interface keys an address with its mask and repeats both inside:
+        # {"GigabitEthernet0/0": {"ipv4": {"10.0.0.1/24": {"ip": "10.0.0.1", "prefix_length": "24"}}}}
         for name, data in parsed.items():
             entry: dict[str, Any] = {}
             ipv4 = data.get("ipv4", {})
             if ipv4:
                 entry["ipv4"] = {
-                    addr: {"prefix_length": info.get("prefix_length", 32)}
+                    info.get("ip") or addr.split("/")[0]: {"prefix_length": info.get("prefix_length", 32)}
                     for addr, info in ipv4.items()
                 }
             ipv6 = data.get("ipv6", {})
             if ipv6:
                 entry["ipv6"] = {
-                    addr: {"prefix_length": info.get("prefix_length", 128)}
+                    info.get("ip") or addr.split("/")[0]: {"prefix_length": info.get("prefix_length", 128)}
                     for addr, info in ipv6.items()
                 }
             if entry:

@@ -978,19 +978,6 @@ wheels = [
 ]
 
 [[package]]
-name = "nornir-jinja2"
-version = "1.0.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "jinja2" },
-    { name = "nornir" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/c8/6eac24af46521e514ef3d8d3085fcc3055e2739f37a2e7cbd99c19ecb619/nornir_jinja2-1.0.0.tar.gz", hash = "sha256:845fba3764a838735881c0c53dd78fbccb8c1f672214899ceccf53ab98ff08d1", size = 6626, upload-time = "2026-08-03T08:27:04.566Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/c1/325cacd147b37adc36ef2edbaf637d2a300056853d459643dd007c9944ad/nornir_jinja2-1.0.0-py3-none-any.whl", hash = "sha256:6c67e49796baf8ed20221502787815cd8e2f5e5690cc173c503cf1520534f27e", size = 8374, upload-time = "2026-08-03T08:27:03.536Z" },
-]
-
-[[package]]
 name = "nornir-napalm"
 version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1001,19 +988,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/7f/c9/c608bdc2ae351599b1d2a5524cd1548516aa805f47a0077fc9f468df2667/nornir_napalm-0.6.0.tar.gz", hash = "sha256:428f41bf498aa48de893e39c6d6acee39a9376c0decd8f4eba2f40e18ea266b2", size = 8887, upload-time = "2026-08-03T08:07:08.635Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/96/a6/2aee8347b02b42d06afdd09a89f76a391f17889cb0302539cc9eb45b3896/nornir_napalm-0.6.0-py3-none-any.whl", hash = "sha256:4202eed96d269565cb3da9683ba326c0be751985aebe0b8fd3a33ce9b7389074", size = 13321, upload-time = "2026-08-03T08:07:07.491Z" },
-]
-
-[[package]]
-name = "nornir-netbox"
-version = "0.3.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "nornir" },
-    { name = "requests" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/1c/b9/54c305962bfc60143b3fc746111de5a90482866df2c4e62567cc4e89f6b1/nornir_netbox-0.3.0.tar.gz", hash = "sha256:bd94ab1aa1f11671a7891b7913c5c44446fb1722de3e755e0440fadc0c7a7a36", size = 8577, upload-time = "2021-09-20T20:03:49.872Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d2/9c/085903ac1b3056ee3d6986a9a29d3c1e410b9f774686e4ec525f2497afcb/nornir_netbox-0.3.0-py3-none-any.whl", hash = "sha256:b95c46c01da72db9ade1bab7e8268e73d8c4946a635f93deda8369fbe6fdc142", size = 9436, upload-time = "2021-09-20T20:03:48.708Z" },
 ]
 
 [[package]]
@@ -1054,9 +1028,7 @@ source = { editable = "." }
 dependencies = [
     { name = "napalm" },
     { name = "nornir" },
-    { name = "nornir-jinja2" },
     { name = "nornir-napalm" },
-    { name = "nornir-netbox" },
     { name = "nornir-netmiko" },
     { name = "nornir-scrapli" },
     { name = "nornir-utils" },
@@ -1109,9 +1081,7 @@ requires-dist = [
     { name = "napalm-ce", marker = "extra == 'huawei'", specifier = ">=0.2.0" },
     { name = "napalm-panos", marker = "extra == 'panos'", specifier = ">=0.7.0" },
     { name = "nornir", specifier = ">=3.7.0b1" },
-    { name = "nornir-jinja2", specifier = ">=0.2.0" },
     { name = "nornir-napalm", specifier = ">=0.4.0" },
-    { name = "nornir-netbox", specifier = ">=0.3.0" },
     { name = "nornir-netmiko", specifier = ">=1.0.0" },
     { name = "nornir-scrapli", specifier = ">=2024.1.30" },
     { name = "nornir-utils", specifier = ">=0.2.0" },

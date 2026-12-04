@@ -4,6 +4,7 @@ import io
 import logging
 import os
 import threading
+import time
 
 import pytest
 from nornir.core import Nornir
@@ -44,6 +45,25 @@ def test_logs_every_host_and_returns_results(runner, caplog):
     lines = [r.getMessage() for r in caplog.records if r.name == "discovery"]
     assert [line.split(":")[0] for line in lines] == ["Progress 1/2", "Progress 2/2"]
     assert {line.split(": ", 1)[1] for line in lines} == {"[R1] done", "[R2] failed"}
+
+
+def test_an_interrupt_returns_what_finished_and_fails_the_rest():
+    # Ctrl-C / Stop in the web UI: the caller must still get results, to close
+    # its sink and write the report.
+    def on_event(event):
+        if event["state"] == "done":
+            raise KeyboardInterrupt
+
+    def task(task):
+        if task.host.name != "r1":
+            time.sleep(0.2)  # still running when the interrupt arrives
+        return "ok"
+
+    nr = make_nr(ThreadedRunner(num_workers=1), "r1", "r2", "r3", "r4")
+    results = run_with_progress(nr, task=task, durations={}, on_event=on_event)
+
+    assert results["r1"][0].result == "ok"
+    assert results["r4"][0].failed and "cancelled" in str(results["r4"][0].result)
 
 
 def test_each_running_host_gets_a_bar_above_the_total(monkeypatch, caplog):

@@ -40,7 +40,6 @@ class TestConvertFactsTextfsm:
         assert facts["os_version"] == "15.9(3)M"
         assert facts["model"] == "IOL"
         assert facts["serial_number"] == "ABC123"
-        assert facts["vendor"] == "Cisco"
 
     def test_arista_eos_uses_model_serial_image_and_has_no_hostname(self):
         # arista_eos show version: MODEL / SERIAL_NUMBER / IMAGE, no HOSTNAME.
@@ -51,7 +50,6 @@ class TestConvertFactsTextfsm:
         assert facts["model"] == "cEOSLab"
         assert facts["serial_number"] == "SN-EOS-1"
         assert facts["os_version"] == "4.31.2F"
-        assert facts["vendor"] == "Arista"
 
     def test_cisco_nxos_uses_platform_os_serial(self):
         rows = [{"HOSTNAME": "NX1", "PLATFORM": "Nexus9000",
@@ -61,7 +59,6 @@ class TestConvertFactsTextfsm:
         assert facts["model"] == "Nexus9000"
         assert facts["os_version"] == "9.3(10)"
         assert facts["serial_number"] == "SN-NX-1"
-        assert facts["vendor"] == "Cisco"
 
     def test_missing_model_falls_back_to_unknown(self):
         facts = _convert_facts([{"HOSTNAME": "X"}], "textfsm", "ios")
