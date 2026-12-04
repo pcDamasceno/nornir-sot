@@ -19,6 +19,7 @@ from nornir_sot.operations import (
     InterfacesIP,
     Neighbors,
     OperationCollector,
+    brief,
     implements,
 )
 from nornir_sot.plugins import CollectContext
@@ -273,3 +274,29 @@ def test_a_sink_error_fails_only_that_device_with_a_one_line_reason():
     assert _failure_reason(main.result) == (
         "[FW1] Sync failed: RuntimeError: NetBox refused to create manufacturer 'Huawei'"
     )
+
+
+# ── Console-sized errors ─────────────────────────────────────────────
+
+
+class XMLCLIError(Exception):
+    pass
+
+
+def test_brief_drops_the_xml_request_napalm_iosxr_appends():
+    xml = XMLCLIError("\nOriginal call was: <?xml version='1.0'?>\n<Get/>")
+    assert brief(xml) == "XMLCLIError"
+    assert brief(ValueError("boom\nsecond line")) == "ValueError: boom"
+
+
+def test_console_keeps_file_only_records_and_pyiosxr_out():
+    from nornir_sot.discovery import _console_filter
+
+    def record(name, **extra):
+        r = logging.LogRecord(name, logging.WARNING, "", 0, "msg", None, None)
+        r.__dict__.update(extra)
+        return r
+
+    assert _console_filter(record("discovery.collect"))
+    assert not _console_filter(record("discovery.collect", file_only=True))
+    assert not _console_filter(record("napalm.pyIOSXR.iosxr"))

@@ -29,6 +29,7 @@ from nornir_sot.operations import (
     Neighbors,
     Vlans,
     Vrfs,
+    brief,
     implements,
     is_timeout,
 )
@@ -72,15 +73,16 @@ def _napalm_get(task: Task, getter: str, params: CollectParams) -> Any:
             return task.run(task=napalm_get, getters=[getter])[0].result[getter]
         except Exception as e:
             error = _unwrap(e)
-            logger.warning(
-                f"[{hostname}] NAPALM {getter} attempt {attempt}/{max_retries} failed: "
-                f"{type(error).__name__}: {error}"
-            )
+            prefix = f"[{hostname}] NAPALM {getter} attempt {attempt}/{max_retries} failed"
+            short, full = brief(error), f"{type(error).__name__}: {str(error).strip()}"
+            logger.warning(f"{prefix}: {short}")
+            if short != full:
+                logger.warning(f"{prefix}, full error: {full}", extra={"file_only": True})
             if attempt < max_retries:
                 logger.info(f"[{hostname}] Retrying in {retry_delay}s...")
                 time.sleep(retry_delay)
 
-    raise RuntimeError(f"NAPALM {getter} failed after {max_retries} attempts: {error}")
+    raise RuntimeError(f"NAPALM {getter} failed after {max_retries} attempts: {brief(error)}")
 
 
 @implements(Facts, "napalm", "*")
