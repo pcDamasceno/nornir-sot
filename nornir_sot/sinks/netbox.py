@@ -33,7 +33,7 @@ from typing import Any
 from nornir_sot.netbox_client import NetboxClient
 from nornir_sot.plugins import Sink, SyncContext
 from nornir_sot.schemas import SyncReport
-from nornir_sot.tasks.netbox_sync import sync_to_netbox
+from nornir_sot.tasks.netbox_sync import sync_to_netbox, update_parts
 
 logger = logging.getLogger("discovery.sinks.netbox")
 
@@ -118,6 +118,10 @@ class NetBoxSink(Sink):
 
     # ── Reachability ─────────────────────────────────────────────────
 
+    def _may_update(self) -> bool:
+        """False on a create-only run (--no-update-existing): a status is an existing field."""
+        return any(update_parts(self.settings.get("update_existing", True)).values())
+
     def mark_unreachable(self, device_name: str) -> None:
         """
         Flag the device failed in NetBox, so one we could not gather from is
@@ -125,15 +129,17 @@ class NetBoxSink(Sink):
         (which matches the NetBox name on a --from-netbox re-discovery); a no-op
         if the device is not in NetBox yet. Only a currently-active device is
         touched, so a deliberately staged/planned/decommissioning status set by
-        hand is left alone.
+        hand is left alone. Nothing is touched on a create-only run.
         """
-        self.client.set_device_status(device_name, "failed", only_if_current_in={"active"})
+        if self._may_update():
+            self.client.set_device_status(device_name, "failed", only_if_current_in={"active"})
 
     def mark_reachable(self, device_name: str) -> None:
         """
         Recover the device to "active" -- but only from the down states
         discovery itself sets, mirroring the guard in mark_unreachable().
         """
-        self.client.set_device_status(
-            device_name, "active", only_if_current_in={"failed", "offline"}
-        )
+        if self._may_update():
+            self.client.set_device_status(
+                device_name, "active", only_if_current_in={"failed", "offline"}
+            )

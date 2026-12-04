@@ -34,9 +34,7 @@ classifiers = [
 dependencies = [
     # Nornir.stream() arrived in the 3.7 pre-releases.
     "nornir>=3.7.0b1",
-    "nornir-jinja2>=0.2.0",
     "nornir-napalm>=0.4.0",
-    "nornir-netbox>=0.3.0",
     "nornir-scrapli>=2024.1.30",
     "nornir-utils>=0.2.0",
     "napalm>=4.0.0",
@@ -64,6 +62,14 @@ dev = [
     # tests/test_web.py drives the web API in-process.
     "fastapi>=0.115",
     "httpx>=0.27",
+]
+# Genie, which the Scrapli collector parses with before falling back to TextFSM.
+# Named here because `scrapli[genie]` installs nothing on Python 3.13: its marker
+# stops at 3.12, though Genie itself supports 3.13. No Windows build exists.
+#   uv sync --extra genie
+genie = [
+    "genie>=26.1; sys_platform != 'win32'",
+    "pyats>=26.1; sys_platform != 'win32'",
 ]
 # NAPALM's PAN-OS driver, so a Palo Alto firewall can be collected with NAPALM
 # (`--collector napalm`, or `collector: napalm` on the paloalto group) instead of
@@ -148,3 +154,9 @@ known-first-party = ["nornir_sot"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv]
+# For the genie extra. Left alone, the resolver satisfies genie-libs-sdk with a
+# 2020 ciscoisesdk whose pins drag future and requests-toolbelt back to releases
+# that do not import on Python 3.12+ / urllib3 2, for every other extra as well.
+constraint-dependencies = ["ciscoisesdk>=2", "future>=1", "requests-toolbelt>=1"]

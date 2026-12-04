@@ -214,7 +214,9 @@ def sync_to_netbox(
 
     # Stamp/update the configured custom fields (e.g. last_synced_at) on the
     # device now that it exists. Definitions were ensured once before the run.
-    _apply_custom_fields(nb, device, data, settings, start_time, hostname)
+    # A create-only run (--no-update-existing) stamps only a device it created.
+    if update_existing or stats.device_created:
+        _apply_custom_fields(nb, device, data, settings, start_time, hostname)
 
     # ── 3. Create VRFs, then interfaces that carry them ──────────────
     tenant = settings.get("tenant", "default")
@@ -376,6 +378,8 @@ def sync_to_netbox(
             # Already owned in this VRF (configured twice / on another device):
             # a data condition, not a write failure, so it must not fail the host.
             stats.ip_addresses_duplicate += 1
+            vrf_name = ip.vrf if ip.vrf in vrf_by_name else f"default_{site_name}"
+            stats.duplicate_ips.append(f"{ip.address} on {ip.interface} (VRF {vrf_name})")
         else:
             stats.ip_addresses_failed += 1
 

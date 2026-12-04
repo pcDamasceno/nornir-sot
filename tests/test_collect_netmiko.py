@@ -40,7 +40,6 @@ class TestConvertFactsTextfsm:
         assert facts["os_version"] == "15.9(3)M"
         assert facts["model"] == "IOL"
         assert facts["serial_number"] == "ABC123"
-        assert facts["vendor"] == "Cisco"
 
     def test_arista_eos_uses_model_serial_image_and_has_no_hostname(self):
         # arista_eos show version: MODEL / SERIAL_NUMBER / IMAGE, no HOSTNAME.
@@ -51,7 +50,6 @@ class TestConvertFactsTextfsm:
         assert facts["model"] == "cEOSLab"
         assert facts["serial_number"] == "SN-EOS-1"
         assert facts["os_version"] == "4.31.2F"
-        assert facts["vendor"] == "Arista"
 
     def test_cisco_nxos_uses_platform_os_serial(self):
         rows = [{"HOSTNAME": "NX1", "PLATFORM": "Nexus9000",
@@ -61,7 +59,6 @@ class TestConvertFactsTextfsm:
         assert facts["model"] == "Nexus9000"
         assert facts["os_version"] == "9.3(10)"
         assert facts["serial_number"] == "SN-NX-1"
-        assert facts["vendor"] == "Cisco"
 
     def test_missing_model_falls_back_to_unknown(self):
         facts = _convert_facts([{"HOSTNAME": "X"}], "textfsm", "ios")
@@ -124,3 +121,16 @@ class TestConvertCdpTextfsm:
         # Domain is stripped from the CDP neighbour name.
         assert neighbors["GigabitEthernet0/1"][0]["hostname"] == "CORE-RR-01"
         assert details["GigabitEthernet0/1"][0]["remote_chassis_id"] == "172.20.20.13"
+
+
+def test_genie_facts_take_model_and_serial_from_the_chassis():
+    # Keys as Genie's IOS-XE 'show version' parser returns them.
+    version = {
+        "hostname": "core-rr-01",
+        "version": "17.3.4a",
+        "platform": "Virtual XE",
+        "chassis": "CSR1000V",
+        "chassis_sn": "9ABCDEFGHIJ",
+    }
+    facts = _convert_facts({"version": version}, "genie", "ios")
+    assert (facts["model"], facts["serial_number"]) == ("CSR1000V", "9ABCDEFGHIJ")

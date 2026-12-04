@@ -8,6 +8,7 @@ looks the same no matter which collector produced it.
 
 from __future__ import annotations
 
+import copy
 import logging
 import os
 import re
@@ -258,59 +259,6 @@ def extract_vendor_from_os(network_os: str) -> str:
     return "Unknown"
 
 
-def process_interfaces(napalm_interfaces: dict, napalm_interfaces_ip: dict,
-                       interface_filters: dict, exclude_disabled: bool = True) -> tuple[list[dict], list[dict]]:
-    """
-    Process raw NAPALM interface data into structured lists for NetBox.
-    Returns (interfaces, ip_addresses).
-    """
-    interfaces = []
-    ip_addresses = []
-
-    for name, data in napalm_interfaces.items():
-        normalized_name = normalize_interface_name(name)
-
-        if not should_include_interface(normalized_name, interface_filters):
-            continue
-        if exclude_disabled and not data.get("is_enabled", True):
-            continue
-
-        intf = {
-            "name": normalized_name,
-            "original_name": name,
-            "type": extract_interface_type(normalized_name),
-            "enabled": data.get("is_enabled", True),
-            "mtu": data.get("mtu", 0) or None,
-            "mac_address": normalize_mac_address(data.get("mac_address", "")),
-            "description": data.get("description", ""),
-            "speed": data.get("speed", 0) or None,
-            "is_virtual": is_virtual_interface(normalized_name),
-            "is_management": is_management_interface(normalized_name),
-        }
-
-        # Detect sub-interface parent
-        if "." in normalized_name:
-            intf["parent"] = normalized_name.split(".")[0]
-
-        interfaces.append(intf)
-
-    # Process IP addresses
-    for name, families in (napalm_interfaces_ip or {}).items():
-        normalized_name = normalize_interface_name(name)
-        for family, addrs in families.items():
-            for addr, info in addrs.items():
-                prefix_length = info.get("prefix_length", 32 if family == "ipv4" else 128)
-                ip_addresses.append({
-                    "address": f"{addr}/{prefix_length}",
-                    "interface": normalized_name,
-                    "family": family,
-                    "role": "loopback" if is_virtual_interface(normalized_name) and "loopback" in normalized_name.lower() else "",
-                    "is_management": is_management_interface(normalized_name),
-                })
-
-    return interfaces, ip_addresses
-
-
 # ── Console color ────────────────────────────────────────────────────
 
 ANSI = {"green": "32", "yellow": "33", "red": "31", "cyan": "36", "bold": "1", "dim": "2"}
@@ -335,7 +283,10 @@ class ColorFormatter(logging.Formatter):
     HOST_TAG = re.compile(r"^\[([^\]]+)\]")
 
     def format(self, record: logging.LogRecord) -> str:
-        record = logging.makeLogRecord(record.__dict__)  # the file handler must still see plain text
+        # A copy: the file handler must still see plain text. copy.copy, not
+        # logging.makeLogRecord: pyATS (behind Genie) installs a record factory
+        # that cannot build the empty record makeLogRecord starts from.
+        record = copy.copy(record)
         name = self.LEVELS.get(record.levelno)
         if name:
             record.levelname = color(record.levelname, name, True)

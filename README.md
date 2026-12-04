@@ -72,6 +72,7 @@ cd nornir-sot
 uv sync                      # or, without uv, see "With pip" below
 uv sync --extra infrahub     # optional: the Infrahub sink
 uv sync --extra aruba --extra huawei   # optional: HPE Aruba CX and Huawei NAPALM drivers
+uv sync --extra genie        # optional: Genie parsers for the Scrapli collector (not on Windows)
 ```
 
 ### With pip
@@ -308,6 +309,56 @@ writable, so what the page saves lands in your checkout.
   [Secret engines](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/running-nornir.md#secret-engines).
 - **A run started from the page is recorded under `nornir_sot/logs/ui_runs/`**
   and stays there until you delete it.
+
+## Running on a schedule
+
+There is no built-in scheduler. A run is a command line plus `settings.yaml`,
+`config.yaml`, `inventory/` and `nornir_sot/.env`, so cron, a systemd timer or
+any other scheduler can start it. To get the options, set up a run in the web UI. The
+**Runs** page lists its command line, and its *Run on a schedule* section
+fills them into the examples below. Replace `/path/to/nornir-sot` with your checkout.
+
+**cron, command line** (`crontab -e`, every day at 02:00):
+
+```cron
+0 2 * * * cd /path/to/nornir-sot/nornir_sot && /path/to/nornir-sot/.venv/bin/nornir-sot --from netbox --filter-site lab >> logs/cron.log 2>&1
+```
+
+**cron, Docker** (`-T` because cron has no terminal):
+
+```cron
+0 2 * * * cd /path/to/nornir-sot && docker compose run --rm -T nornir-sot --from netbox --filter-site lab >> nornir_sot/logs/cron.log 2>&1
+```
+
+**systemd timer**:
+
+```ini
+# /etc/systemd/system/nornir-sot.service
+[Service]
+Type=oneshot
+WorkingDirectory=/path/to/nornir-sot/nornir_sot
+ExecStart=/path/to/nornir-sot/.venv/bin/nornir-sot --from netbox --filter-site lab
+
+# /etc/systemd/system/nornir-sot.timer
+[Timer]
+OnCalendar=*-*-* 02:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable it with `sudo systemctl enable --now nornir-sot.timer`. Its output goes to
+`journalctl -u nornir-sot`.
+
+Things to know:
+
+- **Escape `%`.** In a crontab, write `\%`. In a systemd unit, write `%%`.
+- **Credentials come from `nornir_sot/.env`** or the secret engine, the same as an
+  interactive run, so there's nothing extra to export.
+- **Scheduled runs don't show up on the Runs page.** Their output goes wherever you redirect it (`logs/cron.log` above). Add `--log-file` to also write a log file of its own.
+- **A file picked in the web UI, such as a CSV, must still exist** at the path in
+  the command.
 
 ## Supported platforms
 

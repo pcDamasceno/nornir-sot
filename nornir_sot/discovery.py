@@ -91,6 +91,7 @@ import yaml
 from nornir import InitNornir
 from nornir.core.inventory import Host, ParentGroups
 from nornir.core.task import PartialResult, Result, Task
+from scrapli.settings import Settings as scrapli_settings
 
 from nornir_sot.helpers import ColorFormatter, ProgressConsole, use_color
 from nornir_sot.netbox_client import NetboxClient
@@ -178,6 +179,9 @@ def setup_logging(level: int, log_file: str | None = None) -> None:
         # here -- discovery's own "CDP via Scrapli (…)" line and VRF counts
         # already report what landed -- so keep scrapli quiet unless it errors.
         logging.getLogger("scrapli").setLevel(logging.ERROR)
+        # scrapli also raises that banner as a Python warning, which is written
+        # straight to the terminal, over the progress bar.
+        scrapli_settings.SUPPRESS_USER_WARNINGS = True
         # pyeapi (NAPALM's EOS transport) logs a full traceback at ERROR for every
         # socket error and then re-raises it as pyeapi ConnectionError, which
         # collect.py catches and reports in one line. Without this, a single eAPI
@@ -884,7 +888,10 @@ def discover_device(
     if stats.ip_addresses_duplicate:
         logger.warning(
             f"[{hostname}] {stats.ip_addresses_duplicate} duplicate IP(s) skipped "
-            f"(already present in their VRF); device otherwise synced"
+            f"(already present in their VRF)"
+            # A sink that only counts them names none.
+            + (f": {', '.join(stats.duplicate_ips)}" if stats.duplicate_ips else "")
+            + "; device otherwise synced"
         )
 
     return Result(host=host, result={"data": data, "stats": stats})
@@ -914,7 +921,7 @@ def _bar(fraction: float) -> str:
 
 def run_with_progress(nr, task, durations: dict[str, float], on_event=None, **kwargs):
     """
-    nr.run(), logging each host as it finishes; leaving early cancels queued hosts.
+    nr.run(), logging each host as it finishes; an interrupt cancels queued hosts.
     Fills `durations` with the seconds each host took, failed ones included.
 
     A generator task reports its steps as PartialResults. On a terminal they are
@@ -972,6 +979,12 @@ def run_with_progress(nr, task, durations: dict[str, float], on_event=None, **kw
                         f"{len(running)} running" + (f", {failed} failed" if failed else "")
                     ]
                 )
+        except KeyboardInterrupt:
+            # Ctrl-C, or Stop in the web UI. Hosts not yet started come back as
+            # failed ("cancelled before it started"), so the caller still closes
+            # its sink, reports what was written and exits non-zero.
+            logger.warning("Interrupted: letting the running hosts finish, skipping the rest")
+            stream.cancel()
         finally:
             _console.progress([])
         return stream.result()
@@ -1226,7 +1239,8 @@ def main():
     if args.output_file == "AUTO":
         args.output_file = _auto_path("report", "json")
 
-    log_level = logging.DEBUG if args.debug else logging.INFO
+    debug = args.debug or _env_bool(os.environ.get("DEBUG", ""))
+    log_level = logging.DEBUG if debug else logging.INFO
     setup_logging(log_level, args.log_file)
     if env_loaded:
         logger.debug(f"Loaded {env_loaded} variable(s) from {ENV_FILE}")

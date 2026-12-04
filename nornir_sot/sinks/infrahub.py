@@ -141,6 +141,9 @@ class InfrahubSink(Sink):
         report = SyncReport(sink=self.name)
         result = ctx.result.model_dump(mode="json")
         result["device_name"] = ctx.device_name
+        # Related objects already looked up for this device: every interface row
+        # names the same device, every address row one of a few interfaces.
+        peers: dict[tuple, Any] = {}
         with self._lock:
             for rule in self.mapping.rules:
                 rows = [result["device"]] if rule.collection == "device" else result[rule.collection]
@@ -149,7 +152,7 @@ class InfrahubSink(Sink):
                     try:
                         if any(Value(source=path).resolve(scope) != expected for path, expected in rule.when.items()):
                             continue
-                        outcome = self._sync_row(rule, scope)
+                        outcome = self._sync_row(rule, scope, peers)
                         key = f"{rule.name}_{outcome}"
                         report.counters[key] = report.counters.get(key, 0) + 1
                         if rule.collection == "device" and outcome == "created":
@@ -166,7 +169,7 @@ class InfrahubSink(Sink):
                             report.ip_addresses_failed += 1
         return report
 
-    def _sync_row(self, rule: Rule, scope: dict) -> str:
+    def _sync_row(self, rule: Rule, scope: dict, peers: dict[tuple, Any]) -> str:
         data = {name: value.resolve(scope) for name, value in rule.attributes.items()}
         # Unknown values do not erase curated data. Explicit clearing is not supported.
         data = {name: value for name, value in data.items() if value is not None}
@@ -175,10 +178,13 @@ class InfrahubSink(Sink):
             if relation.optional and any(v is None or v == "" for v in values.values()):
                 continue
             filters = resolve_filters(relation.filters, scope)
-            peer = self.client.get(kind=relation.kind, branch=self.branch, raise_when_missing=False, **filters)
-            if peer is None:
-                raise ValueError(f"Relationship {name}: no {relation.kind} matches {filters}")
-            data[name] = peer.id
+            key = (relation.kind, repr(sorted(filters.items())))
+            if key not in peers:
+                peer = self.client.get(kind=relation.kind, branch=self.branch, raise_when_missing=False, **filters)
+                if peer is None:  # not remembered: a later rule may create it
+                    raise ValueError(f"Relationship {name}: no {relation.kind} matches {filters}")
+                peers[key] = peer.id
+            data[name] = peers[key]
         scope = {**scope, "related": {name: data.get(name) for name in rule.relationships}}
         filters = resolve_filters(rule.identity, scope)
         node = self.client.get(kind=rule.kind, branch=self.branch, raise_when_missing=False, **filters)
