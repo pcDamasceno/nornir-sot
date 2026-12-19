@@ -17,6 +17,10 @@ eos:
   connection_options:
     napalm:
       platform: eos
+      extras:
+        # eAPI read timeout (NAPALM's default is 60s). 'show vrf | json', behind
+        # get_network_instances, has been seen to exceed 60s on the lab PEs.
+        timeout: 120
     scrapli:
       platform: arista_eos
       extras:
@@ -163,3 +167,16 @@ huawei:
       platform: ce
     netmiko:
       platform: huawei
+
+# Fortinet FortiGate firewalls, collected by the `fortigate` plugin
+# (nornir_sot/collectors/fortigate.py) over the FortiOS CLI. It claims this
+# platform, so no `data.collector` pin is needed. The admin account needs an
+# access profile with at least read access to System and Network; a profile
+# without it logs in to a '$' prompt that refuses every command.
+fortigate:
+  platform: fortigate
+  connection_options:
+    netmiko:
+      platform: fortinet
+      extras:
+        fast_cli: false

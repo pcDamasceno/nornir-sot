@@ -7,6 +7,11 @@
 # A host that pins its own credentials keeps them, which is what lets one
 # run cover devices that don't share a password.
 
+fgt-01:
+  hostname: 172.16.0.1
+  groups:
+    - fortigate
+
 core-rr-01:
   hostname: 172.20.20.13
   groups:
