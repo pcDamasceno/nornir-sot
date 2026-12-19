@@ -22,6 +22,7 @@ repository could not do.
 """
 
 from nornir_sot.collectors.f5 import F5Collector
+from nornir_sot.collectors.fortigate import FortiGateCollector
 from nornir_sot.collectors.napalm import NapalmCollector
 from nornir_sot.collectors.netmiko import NetmikoCollector
 from nornir_sot.collectors.paloalto import PaloAltoCollector
@@ -33,4 +34,5 @@ __all__ = [
     "NetmikoCollector",
     "PaloAltoCollector",
     "F5Collector",
+    "FortiGateCollector",
 ]
