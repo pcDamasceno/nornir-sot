@@ -198,3 +198,65 @@ def test_sdk_ip_values_compare_canonically(address):
     obj.client.get.return_value = node
     assert obj.sync(context()).counters == {"devices_existing": 1}
     node.save.assert_not_called()
+
+
+def rule_sink():
+    """A firewall-rule mapping whose zones and devices are cardinality-many."""
+    zones = {"kind": "Zone", "filters": {"name__value": {"source": "item.src_zones"}}, "optional": True}
+    devices = {"kind": "Firewall", "filters": {"name__value": {"source": "result.device_name"}}}
+    obj = sink(config(
+        name="rules", collection="firewall_rules", kind="Rule",
+        identity={"name__value": {"source": "item.key"}},
+        attributes={"name": {"source": "item.key"}},
+        relationships={"source_zones": zones, "devices": devices},
+    ))
+    obj._many = {("rules", "source_zones"), ("rules", "devices")}
+    return obj
+
+
+def rule_result(**rule):
+    return SyncContext(result=DiscoveryResult(
+        device_name="FW1", firewall_rules=[{"key": "FW1:firewall:1", "id": "1", **rule}],
+    ))
+
+
+def test_many_relationship_looks_up_one_peer_per_list_element():
+    obj = rule_sink()
+    obj.client.get.side_effect = lambda kind, **f: None if kind == "Rule" else SimpleNamespace(id=f"{kind}:{f['name__value']}")
+    assert obj.sync(rule_result(src_zones=["dmz", "wan1"])).succeeded
+    data = obj.client.create.call_args.kwargs["data"]
+    assert data["source_zones"] == ["Zone:dmz", "Zone:wan1"]
+    assert data["devices"] == ["Firewall:FW1"]  # one value on a many relationship
+
+
+def test_many_relationship_adds_missing_peers_and_never_removes():
+    obj = rule_sink()
+    existing = MagicMock()
+    existing.name.value = "FW1:firewall:1"
+    existing.source_zones.peer_ids = ["Zone:dmz", "Zone:other"]
+    existing.devices.peer_ids = ["Firewall:FW1"]
+    obj.client.get.side_effect = lambda kind, **f: existing if kind == "Rule" else SimpleNamespace(id=f"{kind}:{f['name__value']}")
+    report = obj.sync(rule_result(src_zones=["dmz", "wan1"]))
+    assert report.counters == {"rules_updated": 1}
+    existing.source_zones.add.assert_called_once_with("Zone:wan1")
+    # The node is read with its many-valued relationships loaded, so they can be edited.
+    rule_lookup = next(c for c in obj.client.get.call_args_list if c.kwargs["kind"] == "Rule")
+    assert rule_lookup.kwargs["include"] == ["devices", "source_zones"]
+    existing.source_zones.remove.assert_not_called()
+    existing.devices.add.assert_not_called()
+
+
+def test_empty_optional_many_relationship_is_skipped():
+    obj = rule_sink()
+    obj.client.get.side_effect = lambda kind, **f: None if kind == "Rule" else SimpleNamespace(id="x")
+    assert obj.sync(rule_result(src_zones=[])).succeeded
+    assert "source_zones" not in obj.client.create.call_args.kwargs["data"]
+
+
+def test_list_filter_on_a_cardinality_one_relationship_fails():
+    obj = rule_sink()
+    obj._many = {("rules", "devices")}
+    obj.client.get.return_value = None
+    report = obj.sync(rule_result(src_zones=["dmz"]))
+    assert not report.succeeded and "cardinality-many" in report.errors[0]
+    obj.client.create.assert_not_called()

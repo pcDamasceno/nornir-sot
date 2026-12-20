@@ -107,7 +107,8 @@ OPERATION_NAMES = tuple(operation.name for operation in OPERATIONS)
 # Without these there is no device to write, so they run whatever was selected
 # and their failure fails the device. Any other operation is best-effort.
 REQUIRED = ("facts", "interfaces")
-# Collected only when asked for by name: no sink writes them yet.
+# Collected only when asked for by name: firewall_policies only reaches sinks that
+# map it (Infrahub), and no sink writes vlans yet.
 OPT_IN = ("vlans", "firewall_policies")
 
 

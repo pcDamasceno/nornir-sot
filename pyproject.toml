@@ -105,6 +105,7 @@ scrapli = "nornir_sot.collectors.scrapli:ScrapliCollector"
 netmiko = "nornir_sot.collectors.netmiko:NetmikoCollector"
 paloalto = "nornir_sot.collectors.paloalto:PaloAltoCollector"
 f5 = "nornir_sot.collectors.f5:F5Collector"
+fortigate = "nornir_sot.collectors.fortigate:FortiGateCollector"
 
 [project.entry-points."nornir_sot.sinks"]
 netbox = "nornir_sot.sinks.netbox:NetBoxSink"

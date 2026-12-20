@@ -130,6 +130,12 @@ device_type_mapping:
   "f5 networks":
     default: "bigip-generic"
 
+  # Fortinet FortiGate. 'get system status' reports the model (FortiGate-60D),
+  # which becomes the device type as-is; the default only catches a box that
+  # reported nothing usable.
+  fortinet:
+    default: "fortigate-generic"
+
 
 # Cable defaults
 cable_defaults:
