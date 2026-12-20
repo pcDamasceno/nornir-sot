@@ -35,11 +35,14 @@ from nornir_sot.helpers import (
 from nornir_sot.schemas import (
     CollectedFacts,
     DiscoveredDevice,
+    DiscoveredFirewallRule,
     DiscoveredInterface,
     DiscoveredIP,
     DiscoveredLLDPNeighbor,
     DiscoveredVRF,
+    DiscoveredZone,
     DiscoveryResult,
+    FirewallPolicyFacts,
 )
 
 __all__ = [
@@ -161,6 +164,45 @@ INTERNAL_INTERFACES = {
         r"(?:[\d/.:-]|$)|^lo0\.163\d\d$"
     ),
 }
+
+
+# Vendor spellings of a rule's action -> the PAN-OS vocabulary sinks are given.
+_RULE_ACTIONS = {"accept": "allow", "permit": "allow", "ipsec": "allow", "reject": "reset-both"}
+# Log settings that mean "not logged": FortiOS logtraffic, PAN-OS log-end.
+_NO_LOG = {"", "disable", "no"}
+
+
+def _as_list(value: Any) -> list[str]:
+    if value in (None, ""):
+        return []
+    return [str(v) for v in value] if isinstance(value, list) else [str(value)]
+
+
+def _firewall_rule(device: str, policy: str, rule: FirewallPolicyFacts) -> DiscoveredFirewallRule:
+    """One collected rule in the sink's vendor-neutral shape."""
+    extra = rule.model_extra or {}
+    rule_id = rule.id or str(rule.position)
+    name = str(extra.get("name") or "")
+    comment = str(extra.get("description") or extra.get("comments") or "")
+    return DiscoveredFirewallRule(
+        key=f"{device}:{policy}:{rule_id}",
+        policy=policy,
+        id=rule_id,
+        name=name,
+        position=rule.position,
+        disabled=not rule.enabled,
+        action=_RULE_ACTIONS.get(rule.action.lower(), rule.action.lower()),
+        src_zones=rule.src_zone,
+        dst_zones=rule.dst_zone,
+        src_addresses=rule.l3_src,
+        dst_addresses=rule.l3_dst,
+        services=rule.service,
+        applications=_as_list(extra.get("application")) or ["any"],
+        schedule=rule.schedule,
+        log=str(rule.log or extra.get("log_end") or "").lower() not in _NO_LOG,
+        description=" - ".join(part for part in (name if name != rule_id else "", comment) if part),
+        uuid=str(extra.get("uuid") or ""),
+    )
 
 
 def process_facts(
@@ -392,6 +434,20 @@ def process_facts(
                 n.remote_chassis_id = detail.get("remote_chassis_id", "")
                 n.remote_port_id = detail.get("remote_port_id") or n.remote_port_id
                 n.remote_port_description = detail.get("remote_port_description", "")
+
+    # ── 7. Firewall rules, and the zones they match on ──────────────
+    zones: dict[str, None] = {}  # ordered set
+    for policy, rules in facts.firewall_policies.items():
+        for rule in rules:
+            try:
+                discovered = _firewall_rule(hostname, policy, rule)
+            except ValidationError as exc:
+                logger.warning(f"[{hostname}] Skipping {policy} rule {rule.id!r}: {_first_error(exc)}")
+                continue
+            result.firewall_rules.append(discovered)
+            for zone in discovered.src_zones + discovered.dst_zones:
+                zones[zone] = None
+    result.zones = [DiscoveredZone(name=zone) for zone in zones]
 
     # ── Summary ──────────────────────────────────────────────────────
     # Step 7 of the old pipeline -- dropping entries with an empty name, address

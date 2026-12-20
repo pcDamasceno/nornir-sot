@@ -202,6 +202,50 @@ class DiscoveredLLDPNeighbor(DiscoverySchema):
     custom: dict[str, Any] = Field(default_factory=dict)
 
 
+# ── Firewall ─────────────────────────────────────────────────────────
+
+
+class DiscoveredFirewallRule(DiscoverySchema):
+    """
+    One firewall rule, vendor-neutral.
+
+    `id` is the rule's identifier on the device (a PAN-OS rule name, a FortiOS
+    policy number); `key` prefixes it with the device and policy so it is unique
+    across firewalls, which a source of truth that names rules globally needs.
+    `action` is normalized: FortiOS "accept" is "allow", like PAN-OS.
+    """
+
+    key: CleanStr = Field(min_length=1)  # "<device>:<policy>:<id>"
+    policy: CleanStr = ""  # the rulebase it belongs to ("security", "firewall")
+    id: CleanStr = Field(min_length=1)
+    name: CleanStr = ""  # the rule's display name, when it differs from id
+    position: CoercedInt = 0
+    disabled: bool = False
+    action: CleanStr = ""  # allow | deny | drop | reset-client | reset-server | reset-both
+    src_zones: StrList = Field(default_factory=list)
+    dst_zones: StrList = Field(default_factory=list)
+    src_addresses: StrList = Field(default_factory=list)
+    dst_addresses: StrList = Field(default_factory=list)
+    services: StrList = Field(default_factory=list)
+    # A rule that names no application matches any.
+    applications: StrList = Field(default_factory=lambda: ["any"])
+    schedule: CleanStr = ""
+    log: bool = False
+    # The rule's comment, prefixed with its name when it has one apart from id.
+    description: CleanStr = ""
+    uuid: CleanStr = ""
+
+    custom: dict[str, Any] = Field(default_factory=dict)
+
+
+class DiscoveredZone(DiscoverySchema):
+    """A zone a rule matches on: a PAN-OS zone, a FortiOS interface or zone, "any"."""
+
+    name: CleanStr = Field(min_length=1)
+
+    custom: dict[str, Any] = Field(default_factory=dict)
+
+
 # ── The envelope ─────────────────────────────────────────────────────
 
 
@@ -218,6 +262,9 @@ class DiscoveryResult(DiscoverySchema):
     ip_addresses: list[DiscoveredIP] = Field(default_factory=list)
     lldp_neighbors: list[DiscoveredLLDPNeighbor] = Field(default_factory=list)
     vrfs: list[DiscoveredVRF] = Field(default_factory=list)
+    # Filled only when the firewall_policies operation ran.
+    firewall_rules: list[DiscoveredFirewallRule] = Field(default_factory=list)
+    zones: list[DiscoveredZone] = Field(default_factory=list)
 
     # The name this device should carry in the source of truth. Usually the
     # discovered hostname, but kept separate because a sink may be told to file
@@ -272,5 +319,6 @@ class DiscoveryResult(DiscoverySchema):
             f"{len(self.interfaces)} interfaces ({physical} physical, {virtual} virtual), "
             f"{len(self.ip_addresses)} IPs, {len(self.vrfs)} VRFs, "
             f"{len(self.lldp_neighbors)} LLDP neighbours, "
-            f"device_type={self.device.device_type}"
+            + (f"{len(self.firewall_rules)} firewall rules, " if self.firewall_rules else "")
+            + f"device_type={self.device.device_type}"
         )

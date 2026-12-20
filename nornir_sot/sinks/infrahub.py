@@ -37,6 +37,11 @@ class Value(BaseModel):
 
 
 class Relationship(BaseModel):
+    """
+    A peer looked up by filters. On a cardinality-many relationship one filter
+    may resolve to a list: one peer is looked up per element, and the peers are
+    added to the relationship (never removed).
+    """
     model_config = ConfigDict(extra="forbid")
     kind: str
     filters: dict[str, Value] = Field(min_length=1)
@@ -46,7 +51,9 @@ class Relationship(BaseModel):
 class Rule(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str
-    collection: Literal["device", "interfaces", "ip_addresses", "vrfs", "lldp_neighbors"]
+    collection: Literal[
+        "device", "interfaces", "ip_addresses", "vrfs", "lldp_neighbors", "zones", "firewall_rules"
+    ]
     kind: str
     identity: dict[str, Value] = Field(min_length=1)
     attributes: dict[str, Value] = Field(default_factory=dict)
@@ -95,6 +102,8 @@ class InfrahubSink(Sink):
         self.client = client
         self.branch = self.settings.get("infrahub_branch", "main")
         self.mapping = None
+        # (rule name, relationship name) of every cardinality-many relationship.
+        self._many: set[tuple[str, str]] = set()
         # Serialize SDK access and shared-object lookups across Nornir workers.
         self._lock = threading.RLock()
 
@@ -119,8 +128,10 @@ class InfrahubSink(Sink):
                     if name not in attrs or attrs[name].read_only:
                         raise ValueError(f"{rule.name}: unknown or read-only attribute {name}")
                 for name, relationship in rule.relationships.items():
-                    if name not in rels or rels[name].cardinality != "one":
-                        raise ValueError(f"{rule.name}: {name} must be a cardinality-one relationship")
+                    if name not in rels:
+                        raise ValueError(f"{rule.name}: unknown relationship {name}")
+                    if rels[name].cardinality == "many":
+                        self._many.add((rule.name, name))
                     peer = self.client.schema.get(kind=relationship.kind, branch=self.branch)
                     target = self.client.schema.get(kind=rels[name].peer, branch=self.branch)
                     compatible_generics = set(getattr(peer, "used_by", None) or []) & set(getattr(target, "used_by", None) or [])
@@ -169,25 +180,44 @@ class InfrahubSink(Sink):
                             report.ip_addresses_failed += 1
         return report
 
+    def _peer(self, name: str, kind: str, values: dict, peers: dict[tuple, Any]) -> str:
+        """The id of the one `kind` node matching `values`, remembered per device."""
+        if any(v is None or v == "" for v in values.values()):
+            raise ValueError("Identity/relationship filters cannot be empty")
+        key = (kind, repr(sorted(values.items())))
+        if key not in peers:
+            peer = self.client.get(kind=kind, branch=self.branch, raise_when_missing=False, **values)
+            if peer is None:  # not remembered: a later rule may create it
+                raise ValueError(f"Relationship {name}: no {kind} matches {values}")
+            peers[key] = peer.id
+        return peers[key]
+
     def _sync_row(self, rule: Rule, scope: dict, peers: dict[tuple, Any]) -> str:
         data = {name: value.resolve(scope) for name, value in rule.attributes.items()}
         # Unknown values do not erase curated data. Explicit clearing is not supported.
         data = {name: value for name, value in data.items() if value is not None}
+        many = set()
         for name, relation in rule.relationships.items():
             values = {key: value.resolve(scope) for key, value in relation.filters.items()}
-            if relation.optional and any(v is None or v == "" for v in values.values()):
+            if relation.optional and any(v is None or v == "" or v == [] for v in values.values()):
                 continue
-            filters = resolve_filters(relation.filters, scope)
-            key = (relation.kind, repr(sorted(filters.items())))
-            if key not in peers:
-                peer = self.client.get(kind=relation.kind, branch=self.branch, raise_when_missing=False, **filters)
-                if peer is None:  # not remembered: a later rule may create it
-                    raise ValueError(f"Relationship {name}: no {relation.kind} matches {filters}")
-                peers[key] = peer.id
-            data[name] = peers[key]
+            lists = [key for key, value in values.items() if isinstance(value, list)]
+            if (rule.name, name) in self._many:
+                many.add(name)
+                if len(lists) > 1:
+                    raise ValueError(f"Relationship {name}: only one filter may be a list")
+                variants = [{**values, lists[0]: item} for item in values[lists[0]]] if lists else [values]
+                data[name] = [self._peer(name, relation.kind, variant, peers) for variant in variants]
+            elif lists:
+                raise ValueError(f"Relationship {name}: a list filter needs a cardinality-many relationship")
+            else:
+                data[name] = self._peer(name, relation.kind, values, peers)
         scope = {**scope, "related": {name: data.get(name) for name in rule.relationships}}
         filters = resolve_filters(rule.identity, scope)
-        node = self.client.get(kind=rule.kind, branch=self.branch, raise_when_missing=False, **filters)
+        # Many-valued relationships are only editable (and their peers only
+        # known) once loaded, so they come back with the node itself.
+        extra = {"include": sorted(many)} if many else {}
+        node = self.client.get(kind=rule.kind, branch=self.branch, raise_when_missing=False, **extra, **filters)
         if node is not None and not rule.update_existing:
             return "existing"
         if node is None:
@@ -197,6 +227,13 @@ class InfrahubSink(Sink):
         changed = False
         for name, value in data.items():
             field = getattr(node, name)
+            if name in many:
+                # Add the missing peers; relationships are never cleared.
+                for peer_id in dict.fromkeys(value):
+                    if peer_id not in field.peer_ids:
+                        field.add(peer_id)
+                        changed = True
+                continue
             current = field.id if name in rule.relationships else field.value
             comparable = value
             if isinstance(current, (

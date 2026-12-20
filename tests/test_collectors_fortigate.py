@@ -5,11 +5,16 @@ The fixtures are FortiOS 6.0 output in the exact layout a FortiGate-60D prints,
 with its addresses, serial and tunnel names replaced.
 """
 
+import pytest
+
+from nornir_sot.collectors import fortigate
 from nornir_sot.collectors.fortigate import (
     FortiGateCollector,
     _parse_interfaces,
     _parse_physical,
+    _parse_policies,
     _parse_status,
+    fortigate_firewall_policies,
 )
 
 STATUS = """\
@@ -117,3 +122,67 @@ def test_interfaces_types_states_and_addresses():
     assert interfaces_ip["VPN-A"] == {"ipv4": {"169.254.1.1": {"prefix_length": 32}}}
     # 0.0.0.0 means "no address", not an address to sync.
     assert "wan2" not in interfaces_ip and "modem" not in interfaces_ip
+
+
+POLICIES = """\
+config firewall policy
+    edit 16
+        set name "DENY-SMB-DMZ"
+        set srcintf "dmz"
+        set dstintf "wan1"
+        set srcaddr "Subnet-DMZ"
+        set dstaddr "all"
+        set schedule "always"
+        set service "SMB"
+        set logtraffic all
+    next
+    edit 3
+        set name "VPN-to-DMZ"
+        set srcintf "ssl.root"
+        set dstintf "dmz"
+        set srcaddr "Pool-A" "Pool-B"
+        set dstaddr "all"
+        set action accept
+        set status disable
+        set schedule "always"
+        set service "HTTP" "HTTPS"
+        set logtraffic disable
+        set comments "Clone of \\"VPN\\" rule"
+        set nat enable
+    next
+end
+"""
+
+
+def test_policies_parse_in_listed_order_with_fortios_defaults():
+    first, second = _parse_policies(POLICIES)
+    # Position is the listed (evaluation) order, not the policy id.
+    assert (first["id"], first["position"]) == ("16", 1)
+    assert (second["id"], second["position"]) == ("3", 2)
+    # No 'set action' / 'set status': FortiOS denies and keeps the rule enabled.
+    assert first["action"] == "deny" and first["enabled"] is True
+    assert second["action"] == "accept" and second["enabled"] is False
+    assert second["l3_src"] == ["Pool-A", "Pool-B"]
+    assert second["service"] == ["HTTP", "HTTPS"]
+    assert second["src_zone"] == ["ssl.root"] and second["dst_zone"] == ["dmz"]
+    assert second["log"] == "disable" and second["nat"] == "enable"
+    assert second["comments"] == 'Clone of "VPN" rule'
+
+
+def test_policy_command_error_is_not_an_empty_rulebase(monkeypatch):
+    monkeypatch.setattr(fortigate, "_send", lambda task, command: "command parse error before 'policy'\n")
+    with pytest.raises(RuntimeError, match="command parse error"):
+        fortigate_firewall_policies(None, None)
+
+
+def test_send_waits_for_the_learned_prompt_not_a_fresh_one(monkeypatch):
+    sent = {}
+    monkeypatch.setattr(fortigate, "send", lambda task, command, expect_string=None: sent.update(cmd=command, expect=expect_string) or "")
+    conn = type("Conn", (), {"base_prompt": "FW-LAB"})()
+    host = type("Host", (), {"get_connection": lambda self, name, config: conn})()
+    task = type("Task", (), {"host": host, "nornir": type("N", (), {"config": None})()})()
+    fortigate._send(task, "show firewall policy")
+    import re
+    assert re.search(sent["expect"], "...\nend\n\nFW-LAB $ ")
+    assert re.search(sent["expect"], "...\nFW-LAB (root) # ")
+    assert not re.search(sent["expect"], "set comments \"cost $5\"\n")

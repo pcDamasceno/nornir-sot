@@ -384,7 +384,7 @@ Things to know:
 | Nokia SR Linux | `srlinux` | `nokia_srl` | netmiko |
 | Palo Alto PAN-OS | `paloalto` | `panos`, `paloalto_panos` | paloalto (napalm with `--extra panos`) |
 | F5 BIG-IP | `f5` | `f5_tmsh` | f5 |
-| Fortinet FortiGate | `fortigate` | `fortinet`, `fortios` | fortigate (facts and interfaces; no LLDP, MACs or VDOMs) |
+| Fortinet FortiGate | `fortigate` | `fortinet`, `fortios` | fortigate (facts, interfaces, firewall rules; no LLDP, MACs or VDOMs) |
 | Linux | `linux` | | netmiko |
 
 A source's platform is matched to a group regardless of case, with spaces, dots

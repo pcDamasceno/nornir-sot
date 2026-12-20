@@ -8,6 +8,8 @@ so this reads the FortiOS CLI and parses it here:
   - interfaces   ``get system interface`` (admin state, type and address of every
                  interface) merged with ``get system interface physical`` (link
                  state and speed of the ports).
+  - firewall_policies  ``show firewall policy``, opt-in: the IPv4 policy table
+                 as policy "firewall", in evaluation order (see _parse_policies()).
 
 Not collected: LLDP (FortiOS 6.0 has no CLI for it), MAC addresses (one
 ``get hardware nic <port>`` per port) and VDOMs (a box with VDOMs enabled needs
@@ -22,10 +24,18 @@ from __future__ import annotations
 import ipaddress
 import logging
 import re
+import shlex
 from typing import Any
 
 from nornir_sot.collectors.netmiko_support import prompt_hostname, send
-from nornir_sot.operations import CollectParams, Facts, Interfaces, OperationCollector, implements
+from nornir_sot.operations import (
+    CollectParams,
+    Facts,
+    FirewallPolicies,
+    Interfaces,
+    OperationCollector,
+    implements,
+)
 from nornir_sot.schemas import CollectedFacts
 
 logger = logging.getLogger("discovery.collect.fortigate")
@@ -33,6 +43,7 @@ logger = logging.getLogger("discovery.collect.fortigate")
 _STATUS = "get system status"
 _INTERFACES = "get system interface"
 _PHYSICAL = "get system interface physical"
+_POLICIES = "show firewall policy"
 
 # 'Version: FortiGate-60D v6.0.17,build0528,230605 (GA)'
 _VERSION_RE = re.compile(r"^Version:\s*(?P<model>\S+)\s+v(?P<version>[\d.]+),(?P<build>build\d+)", re.M)
@@ -50,6 +61,16 @@ _SPEED_TYPES = {
 # FortiOS interface 'type:' → NetBox type. Everything else (vlan, loopback,
 # tunnel, vap-switch, switch...) is virtual.
 _KIND_TYPES = {"aggregate": "lag", "redundant": "lag", "hard-switch": "bridge"}
+
+
+def _send(task: Any, command: str) -> str:
+    """
+    Send a command and read up to the prompt learned at login. Netmiko's default
+    first sends a bare newline and gives the prompt 10s to come back, and a
+    FortiGate-60D, busy after 'get system interface', has taken longer than that.
+    """
+    conn = task.host.get_connection("netmiko", task.nornir.config)
+    return send(task, command, expect_string=rf"{re.escape(conn.base_prompt)}[^\n]*[#$]\s*$")
 
 
 def _field(output: str, name: str) -> str:
@@ -134,13 +155,62 @@ def _parse_interfaces(
     return interfaces, interfaces_ip
 
 
+# FortiOS policy keyword → FirewallPolicyFacts field. Every other key is kept as
+# an extra, spelled with underscores ('profile-protocol-options' →
+# profile_protocol_options).
+_POLICY_FIELDS = {
+    "srcintf": "src_zone",
+    "dstintf": "dst_zone",
+    "srcaddr": "l3_src",
+    "dstaddr": "l3_dst",
+    "service": "service",
+    "action": "action",
+    "schedule": "schedule",
+    "logtraffic": "log",
+}
+# Fields that hold several values ('set service "HTTP" "HTTPS"').
+_POLICY_LISTS = {"src_zone", "dst_zone", "l3_src", "l3_dst", "service", "users", "groups"}
+
+
+def _parse_policies(output: str) -> list[dict[str, Any]]:
+    """
+    Rules out of 'show firewall policy', in evaluation order (the order they are
+    listed, not their ids). 'show' leaves out settings at their default, so a
+    rule with no 'set action' denies, one with no 'set status' is enabled and one
+    with no 'set logtraffic' logs UTM events (FortiOS 6.0 defaults).
+    """
+    rules: list[dict[str, Any]] = []
+    rule: dict[str, Any] | None = None
+    for line in output.splitlines():
+        line = line.strip()
+        if line.startswith("edit "):
+            rule = {
+                "id": shlex.split(line[5:])[0],
+                "position": len(rules) + 1,
+                "action": "deny",
+                "enabled": True,
+                "log": "utm",
+            }
+        elif line == "next" and rule is not None:
+            rules.append(rule)
+            rule = None
+        elif rule is not None and line.startswith("set "):
+            key, *values = shlex.split(line[4:])
+            if key == "status":
+                rule["enabled"] = values[:1] != ["disable"]
+                continue
+            field = _POLICY_FIELDS.get(key) or key.replace("-", "_")
+            rule[field] = values if field in _POLICY_LISTS else " ".join(values)
+    return rules
+
+
 _PLATFORMS = ("fortigate", "fortinet", "fortios")
 
 
 @implements(Facts, "netmiko", *_PLATFORMS)
 def fortigate_facts(task: Any, params: CollectParams) -> CollectedFacts:
     facts = CollectedFacts()
-    facts.facts = _parse_status(send(task, _STATUS))
+    facts.facts = _parse_status(_send(task, _STATUS))
     if not facts.facts.hostname:
         facts.facts.hostname = prompt_hostname(task)
     return facts
@@ -149,13 +219,25 @@ def fortigate_facts(task: Any, params: CollectParams) -> CollectedFacts:
 @implements(Interfaces, "netmiko", *_PLATFORMS)
 def fortigate_interfaces(task: Any, params: CollectParams) -> CollectedFacts:
     facts = CollectedFacts()
-    physical = _parse_physical(send(task, _PHYSICAL))
-    facts.interfaces, facts.interfaces_ip = _parse_interfaces(send(task, _INTERFACES), physical)
+    physical = _parse_physical(_send(task, _PHYSICAL))
+    facts.interfaces, facts.interfaces_ip = _parse_interfaces(_send(task, _INTERFACES), physical)
     if not facts.interfaces:
         # An access profile without System read access answers every command
         # with an error; say so rather than sync a firewall with no interfaces.
         raise RuntimeError(f"'{_INTERFACES}' listed no interfaces")
     return facts
+
+
+@implements(FirewallPolicies, "netmiko", *_PLATFORMS)
+def fortigate_firewall_policies(task: Any, params: CollectParams) -> CollectedFacts:
+    output = _send(task, _POLICIES)
+    # Without the config block this is an error ('command parse error',
+    # a profile with no Firewall read access), not an empty policy table:
+    # say so rather than report the firewall as wide open.
+    if "config firewall policy" not in output:
+        first = next((ln.strip() for ln in output.splitlines() if ln.strip()), "no output")
+        raise RuntimeError(f"'{_POLICIES}': {first}")
+    return CollectedFacts(firewall_policies={"firewall": _parse_policies(output)})
 
 
 class FortiGateCollector(OperationCollector):

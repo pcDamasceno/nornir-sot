@@ -172,7 +172,8 @@ huawei:
 # (nornir_sot/collectors/fortigate.py) over the FortiOS CLI. It claims this
 # platform, so no `data.collector` pin is needed. The admin account needs an
 # access profile with at least read access to System and Network; a profile
-# without it logs in to a '$' prompt that refuses every command.
+# without it logs in to a '$' prompt that refuses every command. Firewall rules
+# (`--operations firewall_policies`) also need read access to Firewall.
 fortigate:
   platform: fortigate
   connection_options:

@@ -250,7 +250,8 @@ class CollectedFacts(DiscoverySchema):
     # run report. An operation the platform has no implementation of is absent.
     skipped_operations: dict[str, CleanStr] = Field(default_factory=dict)
 
-    # Opt-in sections; no sink writes them yet.
+    # Opt-in sections. firewall_policies reaches sinks as
+    # DiscoveryResult.firewall_rules / zones; no sink writes vlans yet.
     vlans: dict[int, dict[str, Any]] = Field(default_factory=dict)  # NAPALM's shape as-is
     # Policy name (a rulebase, an ACL) → its rules in evaluation order.
     firewall_policies: dict[str, list[FirewallPolicyFacts]] = Field(default_factory=dict)
