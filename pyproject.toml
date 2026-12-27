@@ -139,6 +139,8 @@ packages = [
 [tool.setuptools.package-data]
 # The built React app (frontend/); see docs/running-nornir.md.
 "nornir_sot.web" = ["static/**"]
+# Agent skill, installed into projects by `uvx library-skills` (library-skills.io).
+"nornir_sot" = [".agents/**/*"]
 
 [tool.ruff]
 line-length = 100
