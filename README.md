@@ -517,6 +517,12 @@ installable MikroTik collector.
 | [Infrahub](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/infrahub.md) | The Infrahub sink and its YAML schema mapping |
 | [GitLab CI](https://github.com/pcDamasceno/nornir-sot/blob/main/docs/gitlab-ci.md) | Example pipeline to onboard devices on demand |
 
+**For AI coding agents**: the package ships an agent skill
+([`nornir_sot/.agents/skills/nornir-sot/SKILL.md`](https://github.com/pcDamasceno/nornir-sot/blob/main/nornir_sot/.agents/skills/nornir-sot/SKILL.md))
+following [Library Skills](https://library-skills.io/). In a project that
+depends on nornir-sot, run `uvx library-skills` (add `--claude` for Claude
+Code) to link it, and nornir's own skills, into `.agents/skills/`.
+
 ## Repository layout
 
 ```text
