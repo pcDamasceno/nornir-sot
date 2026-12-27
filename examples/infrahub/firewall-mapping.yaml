@@ -1,0 +1,186 @@
+# Firewalls (FortiGate, PAN-OS) into a schema with DcimFirewall, FirewallZone
+# and FirewallPolicyRule. Adapt the kind and platform names to your own schema.
+#
+# Zones and rules are only in the result when the firewall_policies operation
+# ran: pass `--operations firewall_policies` (or list it under `operations:`).
+version: 1
+rules:
+  # ── Device, with what its type and platform hang off ──────────────────
+  - name: manufacturer
+    collection: device
+    kind: OrganizationManufacturer
+    update_existing: false
+    identity:
+      name__value: {source: item.vendor}
+    attributes:
+      name: {source: item.vendor}
+
+  - name: device_type
+    collection: device
+    kind: DcimDeviceType
+    update_existing: false
+    identity:
+      name__value: {source: item.model}
+    attributes:
+      name: {source: item.model}
+    relationships:
+      manufacturer:
+        kind: OrganizationManufacturer
+        filters:
+          name__value: {source: item.vendor}
+
+  - name: firewall
+    collection: device
+    kind: DcimFirewall
+    identity:
+      name__value: {source: result.device_name}
+    attributes:
+      name: {source: result.device_name}
+      serial: {source: item.serial_number}
+      os_version: {source: item.os_version}
+    relationships:
+      device_type:
+        kind: DcimDeviceType
+        filters:
+          name__value: {source: item.model}
+
+  # The platform node's name differs from the inventory platform, so one rule
+  # per platform, each pinning its own name.
+  - name: fortigate_platform
+    collection: device
+    when: {result.platform: fortigate}
+    kind: DcimFirewall
+    identity:
+      name__value: {source: result.device_name}
+    attributes:
+      name: {source: result.device_name}
+    relationships:
+      platform:
+        kind: DcimPlatform
+        filters:
+          name__value: {value: FortiOS}
+
+  - name: paloalto_platform
+    collection: device
+    when: {result.platform: paloalto}
+    kind: DcimFirewall
+    identity:
+      name__value: {source: result.device_name}
+    attributes:
+      name: {source: result.device_name}
+    relationships:
+      platform:
+        kind: DcimPlatform
+        filters:
+          name__value: {value: paloalto_panos}
+
+  # ── Interfaces and addresses ──────────────────────────────────────────
+  - name: physical_interfaces
+    collection: interfaces
+    when: {item.is_virtual: false}
+    kind: InterfacePhysical
+    identity:
+      name__value: {source: item.name}
+      device__name__value: {source: result.device_name}
+    attributes: &interface_attributes
+      name: {source: item.name}
+      description: {source: item.description}
+      mtu: {source: item.mtu}
+      mac_address: {source: item.mac_address}
+    relationships: &interface_relationships
+      device:
+        kind: DcimGenericDevice
+        filters:
+          name__value: {source: result.device_name}
+
+  - name: virtual_interfaces
+    collection: interfaces
+    when: {item.is_virtual: true}
+    kind: InterfaceVirtual
+    identity:
+      name__value: {source: item.name}
+      device__name__value: {source: result.device_name}
+    attributes: *interface_attributes
+    relationships: *interface_relationships
+
+  - name: addresses
+    collection: ip_addresses
+    kind: IpamIPAddress
+    identity:
+      address__value: {source: item.address}
+      interface__ids: {source: related.interface}
+    attributes:
+      address: {source: item.address}
+    relationships:
+      interface:
+        kind: DcimInterface
+        filters:
+          name__value: {source: item.interface}
+          device__name__value: {source: result.device_name}
+
+  # After the addresses exist: the one the device was reached on.
+  - name: primary_address
+    collection: device
+    kind: DcimFirewall
+    identity:
+      name__value: {source: result.device_name}
+    attributes:
+      name: {source: result.device_name}
+    relationships:
+      primary_address:
+        kind: IpamIPAddress
+        optional: true
+        filters:
+          address__value: {source: result.primary_ipv4}
+
+  # ── Zones and rules ───────────────────────────────────────────────────
+  # Zone names are unique across the schema, so a zone is shared by every
+  # firewall that matches on one of that name.
+  - name: zones
+    collection: zones
+    kind: FirewallZone
+    identity:
+      name__value: {source: item.name}
+    attributes:
+      name: {source: item.name}
+    relationships:
+      firewall_devices:
+        kind: DcimFirewall
+        filters:
+          name__value: {source: result.device_name}
+
+  # Rule names are unique across the schema too, so a rule is named by its
+  # device-scoped key ("FW1:firewall:16"); the vendor's own name is in the
+  # description.
+  - name: rules
+    collection: firewall_rules
+    kind: FirewallPolicyRule
+    identity:
+      name__value: {source: item.key}
+    attributes:
+      name: {source: item.key}
+      position: {source: item.position}
+      action: {source: item.action}
+      disabled: {source: item.disabled}
+      applications: {source: item.applications}
+      services: {source: item.services}
+      source_addresses: {source: item.src_addresses}
+      destination_addresses: {source: item.dst_addresses}
+      log_end: {source: item.log}
+      description: {source: item.description}
+      uuid: {source: item.uuid}
+    relationships:
+      source_zones:
+        kind: FirewallZone
+        optional: true
+        filters:
+          name__value: {source: item.src_zones}
+      destination_zones:
+        kind: FirewallZone
+        optional: true
+        filters:
+          name__value: {source: item.dst_zones}
+      devices:
+        kind: DcimFirewall
+        filters:
+          name__value: {source: result.device_name}

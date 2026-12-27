@@ -43,7 +43,8 @@ not assumptions in the implementation.
 Each ordered rule has:
 
 - `name`: unique name used in reports.
-- `collection`: `device`, `interfaces`, `ip_addresses`, `vrfs`, or `lldp_neighbors`.
+- `collection`: `device`, `interfaces`, `ip_addresses`, `vrfs`, `lldp_neighbors`,
+  `zones`, or `firewall_rules`.
 - `kind`: the Infrahub node kind to create or update.
 - `identity`: Infrahub query filters that uniquely identify an existing node.
   Include scope: interface name alone is not unique across devices. Ambiguous
@@ -56,8 +57,10 @@ Each ordered rule has:
   or `{value: literal}`. Paths start with `item`, `result`, `settings`, or
   `start_time`. Custom discovery fields are available under `item.custom` and
   `result.custom`. Source paths are checked when each row is evaluated.
-- `relationships`: cardinality-one relationships, each with a peer `kind` and
-  `filters` using the same value syntax. Put peer-creation rules first. A generic
+- `relationships`: each with a peer `kind` and `filters` using the same value
+  syntax. On a cardinality-many relationship one filter may resolve to a list
+  (`item.src_zones`): one peer is looked up per element, and the peers are added
+  to the relationship. Peers already there are kept; nothing is removed. Put peer-creation rules first. A generic
   peer kind can resolve multiple compatible concrete kinds.
   Two generic kinds may overlap in concrete implementations; the server checks
   whether the actual resolved peer is valid for the relationship.
@@ -77,6 +80,25 @@ filter resolves to null or an empty string; a populated filter that matches no
 peer is still an error. Missing paths, empty identity values, ambiguous matches,
 and failed writes appear in the sync report and fail the device's sync.
 
+## Firewalls: zones and rules
+
+[`examples/infrahub/firewall-mapping.yaml`](../examples/infrahub/firewall-mapping.yaml)
+maps FortiGate and PAN-OS firewalls to `DcimFirewall`, `FirewallZone` and
+`FirewallPolicyRule`, with the manufacturer, device type, platform, interfaces,
+addresses and primary IP. Rules are opt-in, so ask for them:
+
+```bash
+nornir-sot --to infrahub --infrahub-mapping ../examples/infrahub/firewall-mapping.yaml \
+  --operations firewall_policies
+```
+
+Each `firewall_rules` row is vendor-neutral: `action` uses the PAN-OS words
+(FortiOS `accept` arrives as `allow`), `key` is `<device>:<policy>:<id>` and is
+unique across firewalls, and `description` carries the vendor's rule name and
+comment. `zones` lists every zone a rule matches on, `any` included; zone names
+are global in that schema, so one zone node is shared by every firewall that uses
+the name.
+
 ## Behavior and limits
 
 Repeated syncs look up existing nodes and write only changed mapped values.
@@ -85,10 +107,10 @@ racing to create shared objects. Independent processes still require schema
 uniqueness constraints. A partial failure is reported; there is no transaction
 across the entire device. Review the branch before merging.
 
-There are no deletions, schema mutations, relationship clearing, many-valued
-relationship updates, or implicit status/media translations. Cable/LLDP mappings
-are possible only if your model can express them through the supported attributes
-and cardinality-one relationships. The example does not create cables or set the
+There are no deletions, schema mutations, relationship clearing (a many-valued
+relationship only gains peers), or implicit status/media translations.
+Cable/LLDP mappings are possible only if your model can express them through the
+supported attributes and relationships. The example does not create cables or set the
 primary IP. Add explicit rules for the fields you intend discovery to own.
 
 The SDK handles authentication and schema-aware CRUD; see the official

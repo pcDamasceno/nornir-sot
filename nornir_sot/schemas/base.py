@@ -39,7 +39,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict
 # fields are added. `CollectedFacts.schema_version` stamps it onto collected
 # data so a payload archived to JSON (save_raw_data) stays interpretable, and so
 # a sink can tell which vocabulary it is being handed.
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 # What a parser emits when a field was absent. Distinct from a real value: a
 # device that reports no serial has no serial, and writing the literal string

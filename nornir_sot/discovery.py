@@ -367,6 +367,7 @@ PLATFORM_ALIASES = {
         ("pan_os", "palo_alto", "palo_alto_panos", "palo_alto_pan_os", "paloalto_pan_os"), "paloalto"
     ),
     **dict.fromkeys(("bigip", "big_ip", "f5_bigip", "f5_big_ip", "tmos", "f5_tmos"), "f5"),
+    **dict.fromkeys(("fortinet", "fortios", "fortinet_fortios"), "fortigate"),
     **dict.fromkeys(("aos_cx", "arubaos_cx", "aruba_aos_cx", "aruba_cx"), "aoscx"),
     **dict.fromkeys(("vrp", "huawei_vrp", "huawei_ce", "cloudengine", "huawei_cloudengine"), "huawei"),
 }
@@ -601,7 +602,7 @@ def load_inventory_from_infrahub(nr, client, settings: dict) -> dict[str, str]:
 # into a "Management" port the appliance does not have. Aruba CX (1/1/1, lag1,
 # vlan10, mgmt) and Huawei (GE1/0/1, Eth-Trunk1, Vlanif10) likewise: the Cisco
 # rewrite would turn Eth-Trunk1 into "Ethernet-Trunk1".
-VERBATIM_INTERFACE_PLATFORMS = {"linux", "paloalto", "f5", "junos", "srlinux", "aoscx", "huawei"}
+VERBATIM_INTERFACE_PLATFORMS = {"linux", "paloalto", "f5", "junos", "srlinux", "aoscx", "huawei", "fortigate"}
 
 
 def collector_fallback(host, primary: str) -> list[str]:

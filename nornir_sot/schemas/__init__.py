@@ -19,10 +19,12 @@ See docs/plugins.md for how to write a plugin against them.
 from nornir_sot.schemas.base import SCHEMA_VERSION, DiscoverySchema
 from nornir_sot.schemas.discovery import (
     DiscoveredDevice,
+    DiscoveredFirewallRule,
     DiscoveredInterface,
     DiscoveredIP,
     DiscoveredLLDPNeighbor,
     DiscoveredVRF,
+    DiscoveredZone,
     DiscoveryResult,
 )
 from nornir_sot.schemas.facts import (
@@ -64,5 +66,7 @@ __all__ = [
     "DiscoveredIP",
     "DiscoveredVRF",
     "DiscoveredLLDPNeighbor",
+    "DiscoveredFirewallRule",
+    "DiscoveredZone",
     "SyncReport",
 ]
