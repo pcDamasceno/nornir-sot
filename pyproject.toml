@@ -32,21 +32,21 @@ classifiers = [
     "Topic :: System :: Systems Administration",
 ]
 dependencies = [
-    # Nornir.stream() arrived in the 3.7 pre-releases.
-    "nornir>=3.7.0b1",
-    "nornir-napalm>=0.4.0",
-    "nornir-scrapli>=2024.1.30",
-    "nornir-utils>=0.2.0",
-    "napalm>=4.0.0",
-    "scrapli[paramiko]>=2024.1.30",
-    "pynetbox>=7.0.0",
-    "pyyaml>=6.0",
-    "requests>=2.31.0",
-    "urllib3>=2.0.0",
-    "nornir-netmiko>=1.0.0",
+    # Nornir.stream() arrived in 3.7.
+    "nornir>=3.7.0",
+    "nornir-napalm>=0.7.0",
+    "nornir-scrapli>=2026.12.23",
+    "nornir-utils>=0.4.0",
+    "napalm>=5.2.0",
+    "scrapli[paramiko]>=2026.2.20",
+    "pynetbox>=7.8.0",
+    "pyyaml>=6.0.5",
+    "requests>=2.34.2",
+    "urllib3>=2.8.1",
+    "nornir-netmiko>=1.0.1",
     # The discovery contract (nornir_sot/schemas) that collector and sink
     # plugins are written against.
-    "pydantic>=2.6",
+    "pydantic>=2.14",
 ]
 
 [project.optional-dependencies]
@@ -57,11 +57,11 @@ web = [
     "uvicorn>=0.30",
 ]
 dev = [
-    "ruff>=0.4",
-    "pytest>=8.0",
+    "ruff>=0.17",
+    "pytest>=9.2",
     # tests/test_web.py drives the web API in-process.
     "fastapi>=0.115",
-    "httpx>=0.27",
+    "httpx>=0.29",
 ]
 # Genie, which the Scrapli collector parses with before falling back to TextFSM.
 # Named here because `scrapli[genie]` installs nothing on Python 3.13: its marker
