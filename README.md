@@ -250,6 +250,62 @@ skipped with a warning. `--from-netbox` still works as the old spelling of
 `nornir-sot` is the installed console script. `python discovery.py` does the
 same thing.
 
+### Devices behind a jump host
+
+nornir-sot has no proxy setting of its own: the SSH drivers read an OpenSSH
+config file, so a jump host goes in there. Point each driver at it in the
+group's connection options in `inventory/groups.yaml` (use an absolute path):
+
+```yaml
+ios:
+  platform: ios
+  connection_options:
+    napalm:
+      platform: ios
+      extras:
+        optional_args:
+          ssh_config_file: /path/to/ssh_config
+    netmiko:
+      platform: cisco_ios
+      extras:
+        ssh_config_file: /path/to/ssh_config
+    scrapli:
+      platform: cisco_iosxe
+      extras:
+        auth_strict_key: false
+        transport: system
+        ssh_config_file: /path/to/ssh_config
+```
+
+Then send the devices through the jump host in that `ssh_config`:
+
+```text
+Host 10.1.1.* r1 r2
+  ProxyJump admin@jump.example.com
+```
+
+`ProxyJump` needs the jump host to allow TCP forwarding. When it refuses
+(`administratively prohibited: open failed`), relay with `nc` on the jump host
+instead:
+
+```text
+Host 10.1.1.* r1 r2
+  ProxyCommand ssh admin@jump.example.com nc %h %p
+```
+
+Notes:
+
+- The jump-host login can't answer a password prompt, so use an SSH key
+  there. In a lab, `sshpass -p <password> ssh ...` at the start of the
+  `ProxyCommand` works too.
+- A host's `hostname` can be a name only the jump host resolves. Because
+  nornir-sot can't resolve it locally, it logs a warning and can't use that
+  name's IP to help pick the primary IP. The run continues.
+- Only SSH goes through the jump host. Drivers that use HTTPS, such as NAPALM
+  `eos` (eAPI), don't read `ssh_config`. For those, open an SSH tunnel or
+  SOCKS proxy yourself, or collect that platform with `--collector scrapli` or
+  `netmiko`.
+
 ## Web UI
 
 A browser page over the same command line: every CLI option as a form field
